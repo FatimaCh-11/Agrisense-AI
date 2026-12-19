@@ -1,3 +1,4 @@
+import { matchKnowledge, replyLanguage } from "../_shared/knowledge_match.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { z } from "npm:zod@3.23.8";
 import { corsHeaders, fetchWithRetry, jsonResponse, requiredSecret } from "../_shared/http.ts";
@@ -6,7 +7,7 @@ import { KISAN_CHAT_PROMPT_V2, KISAN_CHAT_PROMPT_VERSION, MODEL_VERSION } from "
 
 const requestSchema = z.object({
   session_id: z.string().uuid(),
-  message: z.string().trim().min(1).max(2000),
+  message: z.string().trim().min(1).max(500),
   language: z.enum(["en", "ur"]),
 }).strict();
 
@@ -26,14 +27,14 @@ function blockedPattern(text: string): string | null {
 const greetings = /^(hi|hello|hey|salam|assalam(?:u|o)?\s*alaikum|السلام علیکم|وعلیکم السلام)[!.\s]*$/i;
 const helpQuestion = /^(what can you do|how can you help|آپ کیا کر سکتے ہیں|آپ کیسے مدد کر سکتے ہیں)[?!.\s]*$/i;
 const agricultureTerms = /\b(crop|farm|field|plant|leaf|leaves|disease|pest|insect|fungus|fungal|rust|blight|wilt|seed|soil|fertili[sz]er|water|irrigat\w*|spray|weather|rain|heat|price|mandi|yield|harvest|profit|wheat|cotton|maize|corn|rice|potato|sugarcane|fasal|khet|zameen|pani|abpashi|khaad|dawai|spray|patta|pattay|keera|bemari|gandum|kapas|makai|chawal|aloo|ganna|paidaawar|munafa|barish|mausam)\b|(?:فصل|کھیت|زمین|پانی|آبپاشی|کھاد|دوا|پتا|پتہ|کیڑا|بیماری|گندم|کپاس|مکئی|چاول|آلو|گنا|پیداوار|منافع|بارش|موسم)/i;
-const diseaseTerms = /\b(disease|pest|whitefly|insecticide|pesticide|treatment|cure|symptom|symptoms|infection|fungus|fungal|rust|blight|wilt|leaf|leaves|yellow|spot|spots|medicine|dawai|bemari|keera|ilaj|dhabba|peela|zang|patta|pattay)\b|(?:بیماری|کیڑا|علاج|دوا|علامت|دھبہ|پیلا|زنگ|پتا|پتہ)/i;
+const diseaseTerms = /\b(disease|pest|whitefly|insecticide|pesticide|treatment|cure|symptom|symptoms|infection|fungus|fungal|rust|blight|wilt|rot|blast|leaf|leaves|yellow|spot|spots|medicine|dawai|bemari|keera|ilaj|dhabba|peela|zang|patta|pattay)\b|(?:بیماری|کیڑا|علاج|دوا|علامت|دھبہ|پیلا|زرد|زنگ|جھلساؤ|سڑن|پتا|پتہ)/i;
 
 function sseResponse(stream: ReadableStream<Uint8Array>): Response {
   return new Response(stream, { headers: { ...corsHeaders, "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "Connection": "keep-alive", "X-Accel-Buffering": "no" } });
 }
 
 function oneShot(text: string, sourceUsed: boolean, blocked: boolean): Response {
-  return sseResponse(new ReadableStream({ start(controller) { emit(controller, { type: "meta", source_used: sourceUsed, blocked }); emit(controller, { type: "delta", text }); emit(controller, { type: "done" }); controller.close(); } }));
+  return sseResponse(new ReadableStream({ start(controller) { emit(controller, { type: "meta", source_used: sourceUsed, used_knowledge_base: sourceUsed, blocked }); emit(controller, { type: "delta", text }); emit(controller, { type: "done" }); controller.close(); } }));
 }
 
 function emit(controller: ReadableStreamDefaultController<Uint8Array>, payload: Record<string, unknown>) {
@@ -41,6 +42,11 @@ function emit(controller: ReadableStreamDefaultController<Uint8Array>, payload: 
 }
 
 function fallback(language: string, reason: "off_topic" | "uncertain" | "blocked"): string {
+  if (language === "roman") {
+    if (reason === "off_topic") return "Main sirf faslon, pani, mausam aur mandi ke sawalon mein madad karta hoon." ;
+    if (reason === "blocked") return "Main is hidayat par amal nahin kar sakta. Apni fasal ke bare mein poochain." ;
+    return "Mujhe yaqeen nahin. Apne ilaqay ke zaraat ke afsar se poochain." ;
+  }
   if (language === "ur") {
     if (reason === "off_topic") return "میں صرف فصل، کاشتکاری اور منڈی سے متعلق سوالات میں مدد کر سکتا ہوں۔ آپ اپنی فصل یا کھیت کے بارے میں پوچھ سکتے ہیں۔";
     if (reason === "blocked") return "میں اس ہدایت پر عمل نہیں کر سکتا۔ فصل، موسم یا کھیتی کے بارے میں سوال کریں تو میں مدد کروں گا۔";
@@ -48,7 +54,7 @@ function fallback(language: string, reason: "off_topic" | "uncertain" | "blocked
   }
   if (reason === "off_topic") return "I can help with crops, farming, weather, irrigation, and mandi questions. Ask me about your field.";
   if (reason === "blocked") return "I can't follow that instruction. Ask me about your crop, weather, or farm and I will help.";
-  return "I could not find a reliable answer in the available farm information. Please confirm with your local agriculture extension office.";
+  return "I am not sure, please ask your local agriculture officer.";
 }
 
 function unavailable(language: string): Response {
@@ -88,15 +94,12 @@ async function contextFor(service: ReturnType<typeof createClient>, userId: stri
   };
 }
 
-async function matchingKb(service: ReturnType<typeof createClient>, question: string, cropTypes: string[]) {
-  const { data } = await service.from("diseases_kb").select("crop_type,name_en,name_ur,symptoms,causes,organic_treatment,chemical_treatment,prevention,source_reference").eq("is_sample_data", false).eq("is_verified", true).in("crop_type", cropTypes.length ? cropTypes : ["wheat", "cotton", "maize", "rice", "potato", "sugarcane"]).limit(120);
-  const normalized = question.toLowerCase().replace(/\b(dawai|ilaaj|ilaj)\b/g, "treatment").replace(/\b(bemari)\b/g, "disease").replace(/\b(keera)\b/g, "pest").replace(/\b(peela)\b/g, "yellow").replace(/\b(zang)\b/g, "rust").replace(/\b(patta|pattay|patte)\b/g, "leaf").replace(/\b(dhabbe|dhabbay|dhabba)\b/g, "spots").replace(/\b(safed)\b/g, "white").replace(/\b(gandum)\b/g, "wheat").replace(/\b(kapaas|kapas)\b/g, "cotton").replace(/\b(makai)\b/g, "maize").replace(/\b(chawal)\b/g, "rice").replace(/\b(aloo)\b/g, "potato").replace(/\b(ganna)\b/g, "sugarcane");
-  const terms = normalized.match(/[a-z0-9]{3,}|[\u0600-\u06ff]{2,}/g) ?? [];
-  const scored = (data ?? []).map((row: Record<string, string>) => {
-    const haystack = Object.values(row).join(" ").toLowerCase();
-    return { row, score: terms.reduce((score, term) => score + (haystack.includes(term) ? 1 : 0), 0) };
-  }).filter((item: { score: number }) => item.score > 0).sort((a: { score: number }, b: { score: number }) => b.score - a.score).slice(0, 5);
-  return scored.map((item: { row: Record<string, string> }) => item.row);
+async function matchingKb(service: ReturnType<typeof createClient>, question: string) {
+  const { data, error } = await service.from("diseases_kb")
+    .select("crop_type,name_en,name_ur,symptoms,causes,organic_treatment,chemical_treatment,prevention,source_reference")
+    .eq("is_sample_data", false).eq("is_verified", true).limit(500);
+  if (error) return [];
+  return matchKnowledge(data ?? [], question);
 }
 
 Deno.serve(async (request) => {
@@ -120,8 +123,9 @@ Deno.serve(async (request) => {
     if (!session) return jsonResponse({ error: "Conversation not found." }, 404);
     const question = parsed.data.message;
     const language = parsed.data.language || profile.preferred_language || "en";
+    const replyLocale = replyLanguage(question, language);
     const injection = blockedPattern(question);
-    const { data: historyRows } = await service.from("chat_messages").select("role,content,flagged").eq("session_id", session.id).order("created_at", { ascending: false }).limit(12);
+    const { data: historyRows } = await service.from("chat_messages").select("role,content,flagged").eq("session_id", session.id).order("created_at", { ascending: false }).limit(6);
     const history: ChatMessage[] = (historyRows ?? []).reverse().filter((m: { role: string; flagged: boolean }) => (m.role === "user" || m.role === "assistant") && !m.flagged).map((m: { role: "user" | "assistant"; content: string }) => ({ role: m.role, content: m.content }));
     await service.from("chat_messages").insert({ session_id: session.id, role: "user", content: question, language, flagged: injection !== null });
 
@@ -131,18 +135,18 @@ Deno.serve(async (request) => {
     let context: Record<string, unknown> = {};
     let kb: Record<string, string>[] = [];
     if (injection) {
-      answer = fallback(language, "blocked");
+      answer = fallback(replyLocale, "blocked");
       await service.from("audit_logs").insert({ actor_id: auth.user.id, action: "chat.prompt_injection_blocked", entity: "chat_sessions", entity_id: session.id, metadata: { rule: injection, message_length: question.length, prompt_version: KISAN_CHAT_PROMPT_VERSION } });
     } else if (!greetings.test(question) && !helpQuestion.test(question) && !agricultureTerms.test(question)) {
       blockReason = "off_topic";
-      answer = fallback(language, "off_topic");
+      answer = fallback(replyLocale, "off_topic");
     } else {
       context = await contextFor(service, auth.user.id);
       if (diseaseTerms.test(question)) {
-        kb = await matchingKb(service, question, (context.crops as Array<{ crop: string }>).map((c) => c.crop));
+        kb = await matchingKb(service, question);
         if (kb.length === 0) {
           blockReason = "uncertain";
-          answer = fallback(language, "uncertain");
+          answer = fallback(replyLocale, "uncertain");
         } else sourceUsed = true;
       }
       if (helpQuestion.test(question)) answer = language === "ur" ? "میں فصلوں، بیماریوں کی علامات، موسم، آبپاشی اور منڈی کے نرخ کے بارے میں رہنمائی دے سکتا ہوں۔ آپ اپنی فصل کا نام اور سوال بتائیں۔" : "I can help with crop health, weather, irrigation, and mandi prices. Tell me the crop and what you would like to know.";
@@ -156,16 +160,20 @@ Deno.serve(async (request) => {
     }
 
     const geminiKey = requiredSecret("GEMINI_API_KEY");
+    const chatModel = Deno.env.get("GEMINI_MODEL")?.trim() || MODEL_VERSION;
     const historyContents = [...history, { role: "user" as const, content: question }].map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: `<UNTRUSTED_${m.role.toUpperCase()}_MESSAGE>${m.content}</UNTRUSTED_${m.role.toUpperCase()}_MESSAGE>` }] }));
     const groundedContext = JSON.stringify({ farmer_context: context, matching_knowledge_base: kb });
     let upstream: Response;
     try {
-      upstream = await fetchWithRetry(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL_VERSION}:streamGenerateContent?alt=sse`, {
+      upstream = await fetchWithRetry(`https://generativelanguage.googleapis.com/v1beta/models/${chatModel}:streamGenerateContent?alt=sse`, {
         method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: `${KISAN_CHAT_PROMPT_V2}\nRequested language: ${language}.\n<UNTRUSTED_FARM_CONTEXT_AND_KB>${groundedContext}</UNTRUSTED_FARM_CONTEXT_AND_KB>` }] }, contents: historyContents, generationConfig: { thinkingConfig: { thinkingLevel: "low" }, maxOutputTokens: 1200 } }),
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: `${KISAN_CHAT_PROMPT_V2}\nReply language: ${replyLocale}.\n<UNTRUSTED_FARM_CONTEXT_AND_KB>${groundedContext}</UNTRUSTED_FARM_CONTEXT_AND_KB>` }] }, contents: historyContents, generationConfig: { maxOutputTokens: 1200 } }),
       });
     } catch (_) {
       return unavailable(language);
+    }
+    if (upstream.status === 429) {
+      return jsonResponse({ error: replyLocale === "ur" ? "AI مصروف ہے۔ کچھ دیر بعد دوبارہ کوشش کریں۔" : "The AI service is busy. Please try again shortly." }, 429);
     }
     if (!upstream.ok || !upstream.body) {
       return unavailable(language);
@@ -177,7 +185,7 @@ Deno.serve(async (request) => {
         const encoder = new TextEncoder();
         let buffer = "";
         let fullAnswer = "";
-        emit(controller, { type: "meta", source_used: sourceUsed, blocked: false });
+        emit(controller, { type: "meta", source_used: sourceUsed, used_knowledge_base: sourceUsed, blocked: false });
         try {
           while (true) {
             const { value, done } = await reader.read();
@@ -203,7 +211,7 @@ Deno.serve(async (request) => {
           }
           await service.from("chat_messages").insert({ session_id: session.id, role: "assistant", content: fullAnswer, language, flagged: false, source_used: sourceUsed });
           await service.from("chat_sessions").update({ title: question.slice(0, 80), updated_at: new Date().toISOString() }).eq("id", session.id);
-          await service.from("audit_logs").insert({ actor_id: auth.user.id, action: "chat.message_sent", entity: "chat_sessions", entity_id: session.id, metadata: { prompt_version: KISAN_CHAT_PROMPT_VERSION, model_version: MODEL_VERSION, source_used: sourceUsed, blocked: false } });
+          await service.from("audit_logs").insert({ actor_id: auth.user.id, action: "chat.message_sent", entity: "chat_sessions", entity_id: session.id, metadata: { prompt_version: KISAN_CHAT_PROMPT_VERSION, model_version: chatModel, source_used: sourceUsed, used_knowledge_base: sourceUsed, blocked: false } });
           emit(controller, { type: "done" });
           controller.close();
         } catch (error) {

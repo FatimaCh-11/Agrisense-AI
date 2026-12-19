@@ -73,6 +73,21 @@ flutter build web --release --dart-define-from-file=supabase/.env.reviewer.json
 
 The APK is generated at `build/app/outputs/flutter-apk/app-release.apk`. The web output is in `build/web/`. Reviewer builds are intended for evaluation.
 
+## Firebase Hosting
+
+This checkout is linked to the Firebase project `leafsight-99503` (LeafSight) through `.firebaserc`. The hosting configuration serves `build/web`.
+
+From the repository root, build the web app and then publish it when ready.
+
+```powershell
+flutter pub get
+flutter build web --release
+firebase use
+firebase deploy --only hosting
+```
+
+Firebase prints the hosting URL after deployment. The default site address is [leafsight-99503.web.app](https://leafsight-99503.web.app). Building alone does not publish the site.
+
 ## Verification status
 
 The 19 December 2026 local check passed Flutter analysis and 10 selected tests. Android and web release builds succeeded. Chrome displayed the welcome, login and registration screens, and the registration language switch changed the layout to RTL. A public Open-Meteo request returned a seven-day Sahiwal-area forecast.

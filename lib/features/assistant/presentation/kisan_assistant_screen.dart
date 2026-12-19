@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:go_router/go_router.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../../../core/theme/app_theme.dart';
@@ -29,6 +30,7 @@ class _KisanAssistantScreenState extends ConsumerState<KisanAssistantScreen> {
       _listening = false,
       _speechAvailable = false;
   bool _loadFailed = false;
+  String? _retryMessage;
 
   @override
   void initState() {
@@ -98,6 +100,7 @@ class _KisanAssistantScreenState extends ConsumerState<KisanAssistantScreen> {
   }
 
   Future<void> _openHistory() async {
+    if (_sending) return;
     try {
       _sessions = await ref.read(chatRepositoryProvider).sessions();
     } catch (_) {}
@@ -125,6 +128,7 @@ class _KisanAssistantScreenState extends ConsumerState<KisanAssistantScreen> {
     try {
       final messages =
           await ref.read(chatRepositoryProvider).messages(selected.id);
+      if (!mounted) return;
       setState(() {
         _session = selected;
         _messages = messages;
@@ -183,7 +187,12 @@ class _KisanAssistantScreenState extends ConsumerState<KisanAssistantScreen> {
   Future<void> _send([String? suggested]) async {
     final message = (suggested ?? _input.text).trim();
     final session = _session;
-    if (_sending || message.isEmpty || session == null) return;
+    if (_sending ||
+        message.isEmpty ||
+        message.length > 500 ||
+        session == null) {
+      return;
+    }
     _input.clear();
     final user = ChatMessage(
         id: 'local-user-${DateTime.now().microsecondsSinceEpoch}',
@@ -202,6 +211,7 @@ class _KisanAssistantScreenState extends ConsumerState<KisanAssistantScreen> {
     setState(() {
       _messages = [..._messages, user, assistant];
       _sending = true;
+      _retryMessage = null;
     });
     _scrollToBottom();
     try {
@@ -229,6 +239,7 @@ class _KisanAssistantScreenState extends ConsumerState<KisanAssistantScreen> {
             _scrollToBottom();
           },
           onError: (message) {
+            if (mounted) setState(() => _retryMessage = user.content);
             assistant = ChatMessage(
                 id: assistant.id,
                 role: assistant.role,
@@ -237,15 +248,20 @@ class _KisanAssistantScreenState extends ConsumerState<KisanAssistantScreen> {
                 createdAt: assistant.createdAt);
             _replaceMessage(assistantId, assistant);
           });
-      final recent = await ref.read(chatRepositoryProvider).sessions();
-      if (mounted) {
-        setState(() {
-          _sessions = recent;
-          _session =
-              recent.where((s) => s.id == session.id).firstOrNull ?? session;
-        });
+      try {
+        final recent = await ref.read(chatRepositoryProvider).sessions();
+        if (mounted) {
+          setState(() {
+            _sessions = recent;
+            _session =
+                recent.where((s) => s.id == session.id).firstOrNull ?? session;
+          });
+        }
+      } catch (_) {
+        // A successful reply remains visible if history refresh fails.
       }
     } on ChatServiceException catch (error) {
+      if (mounted) setState(() => _retryMessage = user.content);
       assistant = ChatMessage(
           id: assistant.id,
           role: assistant.role,
@@ -254,6 +270,7 @@ class _KisanAssistantScreenState extends ConsumerState<KisanAssistantScreen> {
           createdAt: assistant.createdAt);
       _replaceMessage(assistantId, assistant);
     } catch (_) {
+      if (mounted) setState(() => _retryMessage = user.content);
       assistant = ChatMessage(
           id: assistant.id,
           role: assistant.role,
@@ -295,15 +312,14 @@ class _KisanAssistantScreenState extends ConsumerState<KisanAssistantScreen> {
       appBar: ScreenAppBar(
         title: Text('assistant.title'.tr()),
         actions: [
-          AppBarLocaleActions(
-              speechText: 'assistant.title'.tr()),
+          AppBarLocaleActions(speechText: 'assistant.title'.tr()),
           IconButton(
               tooltip: 'assistant.history'.tr(),
-              onPressed: _openHistory,
+              onPressed: _sending ? null : _openHistory,
               icon: const Icon(Icons.history)),
           IconButton(
               tooltip: 'assistant.new_chat'.tr(),
-              onPressed: _newConversation,
+              onPressed: _sending ? null : _newConversation,
               icon: const Icon(Icons.add_comment_outlined)),
           const SizedBox(width: 6),
         ],
@@ -356,6 +372,12 @@ class _KisanAssistantScreenState extends ConsumerState<KisanAssistantScreen> {
                                   ),
                           ),
                           if (_messages.isEmpty) _quickReplies(),
+                          if (_retryMessage != null && !_sending)
+                            TextButton.icon(
+                              onPressed: () => _send(_retryMessage),
+                              icon: const Icon(Icons.refresh),
+                              label: Text('assistant.retry'.tr()),
+                            ),
                           _composer(),
                         ],
                       ),
@@ -419,6 +441,7 @@ class _KisanAssistantScreenState extends ConsumerState<KisanAssistantScreen> {
         Expanded(
             child: TextField(
                 controller: _input,
+                maxLength: 500,
                 minLines: 1,
                 maxLines: 5,
                 textCapitalization: TextCapitalization.sentences,
@@ -473,6 +496,35 @@ class _MessageBubble extends StatelessWidget {
                                         size: 16),
                                     label: Text('assistant.kb_source'.tr(),
                                         style: const TextStyle(fontSize: 11)))),
+                          if (!user &&
+                              (message.content.contains(
+                                      'I am not sure, please ask your local agriculture officer') ||
+                                  message.content
+                                      .contains('مقامی محکمہ زراعت کے ماہر')))
+                            TextButton.icon(
+                              icon: const Icon(Icons.support_agent),
+                              label: Text('assistant.ask_expert'.tr()),
+                              onPressed: () => showDialog<void>(
+                                context: context,
+                                builder: (dialog) => AlertDialog(
+                                  title: Text('assistant.ask_expert'.tr()),
+                                  content: Text('assistant.expert_help'.tr()),
+                                  actions: [
+                                    TextButton(
+                                        onPressed: () => Navigator.pop(dialog),
+                                        child: Text('common.back'.tr())),
+                                    FilledButton(
+                                      onPressed: () {
+                                        Navigator.pop(dialog);
+                                        context.go('/crop-doctor');
+                                      },
+                                      child: Text(
+                                          'assistant.open_crop_doctor'.tr()),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                           if (!user && message.content.isNotEmpty)
                             Align(
                                 alignment: AlignmentDirectional.centerEnd,

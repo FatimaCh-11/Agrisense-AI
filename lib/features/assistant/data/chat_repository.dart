@@ -92,7 +92,9 @@ class ChatRepository {
               jsonDecode(line.substring(5).trim()) as Map<String, dynamic>;
           switch (event['type']) {
             case 'meta':
-              onSource(event['source_used'] as bool? ?? false);
+              onSource(event['used_knowledge_base'] as bool? ??
+                  event['source_used'] as bool? ??
+                  false);
               break;
             case 'delta':
               onDelta(event['text'] as String? ?? '');

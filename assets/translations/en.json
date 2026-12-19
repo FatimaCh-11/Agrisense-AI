@@ -360,7 +360,10 @@
     "quick_cotton_price": "What are cotton prices today?",
     "thinking": "Kisan Assistant is replying…",
     "kb_source": "Source: LeafSight knowledge base",
-    "read_aloud": "Read reply aloud"
+    "read_aloud": "Read reply aloud",
+    "ask_expert": "Ask an expert",
+    "expert_help": "Contact your local agriculture officer for advice. To request a review in the app, first submit a leaf photo in Crop Doctor.",
+    "open_crop_doctor": "Open Crop Doctor"
   },
   "offline": { "banner": "Offline · showing saved information when available" }
 }
