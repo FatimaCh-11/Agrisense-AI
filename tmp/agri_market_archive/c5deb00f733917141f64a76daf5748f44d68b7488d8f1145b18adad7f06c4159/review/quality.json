@@ -1,0 +1,79 @@
+{
+  "observations_staged": 0,
+  "traceable_original_urls": 0,
+  "approved": 0,
+  "markets_with_observations": [],
+  "combinations_without_observations": [
+    "wheat/Sahiwal",
+    "wheat/Okara",
+    "wheat/Pakpattan",
+    "wheat/Multan",
+    "wheat/Chishtian",
+    "cotton/Sahiwal",
+    "cotton/Okara",
+    "cotton/Pakpattan",
+    "cotton/Multan",
+    "cotton/Chishtian",
+    "maize/Sahiwal",
+    "maize/Okara",
+    "maize/Pakpattan",
+    "maize/Multan",
+    "maize/Chishtian",
+    "rice/Sahiwal",
+    "rice/Okara",
+    "rice/Pakpattan",
+    "rice/Multan",
+    "rice/Chishtian",
+    "potato/Sahiwal",
+    "potato/Okara",
+    "potato/Pakpattan",
+    "potato/Multan",
+    "potato/Chishtian",
+    "sugarcane/Sahiwal",
+    "sugarcane/Okara",
+    "sugarcane/Pakpattan",
+    "sugarcane/Multan",
+    "sugarcane/Chishtian"
+  ],
+  "duplicates_rejected": 0,
+  "invalid_rows": [
+    {
+      "line": 2,
+      "error": "'market'"
+    },
+    {
+      "line": 3,
+      "error": "'market'"
+    },
+    {
+      "line": 4,
+      "error": "'market'"
+    },
+    {
+      "line": 5,
+      "error": "'market'"
+    },
+    {
+      "line": 6,
+      "error": "'market'"
+    },
+    {
+      "line": 7,
+      "error": "'market'"
+    },
+    {
+      "line": 8,
+      "error": "'market'"
+    },
+    {
+      "line": 9,
+      "error": "'market'"
+    },
+    {
+      "line": 10,
+      "error": "'market'"
+    }
+  ],
+  "sql_statements_prepared": 0,
+  "last_successful_local_run": "2026-12-18T21:24:21.044974+05:00"
+}

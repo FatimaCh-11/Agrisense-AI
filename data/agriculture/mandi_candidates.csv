@@ -1,0 +1,3 @@
+crop,market,district,price_date,unit,min_price,max_price,point_price,point_kind,variety,source_title,source_url,source_institution,original_url,collected_at,is_delayed,is_sample,verification_status,reviewer,reviewed_at
+maize,Okara,Okara,2026-12-15,PKR/100kg,6980,7750,7365,fqp,,Okara market prices,https://mandioye.com/amis/city/okara,MandiOye,,2026-12-18T16:23:41.911253+00:00,true,false,pending_source_verification,,
+sugarcane,Chishtian,Bahawalnagar,2026-10-31,PKR/100kg,11200,12200,11700,fqp,,Chistian market prices,https://mandioye.com/amis/city/chistian?date=2026-10-31&page=2,MandiOye,,2026-12-18T16:23:41.911253+00:00,true,false,pending_source_verification,,

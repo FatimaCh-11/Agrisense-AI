@@ -1,0 +1,35 @@
+{
+    "name": "LeafSight",
+    "short_name": "LeafSight",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#F5F2E9",
+    "theme_color": "#1E6548",
+    "description": "Bilingual crop, weather and market guidance for small farms in Punjab, Pakistan.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

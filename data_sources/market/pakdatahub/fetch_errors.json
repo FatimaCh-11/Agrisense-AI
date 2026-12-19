@@ -1,0 +1,26 @@
+[
+  {
+    "crop": "wheat",
+    "error": "Response status code does not indicate success: 503 (Service Unavailable)."
+  },
+  {
+    "crop": "cotton",
+    "error": "Response status code does not indicate success: 503 (Service Unavailable)."
+  },
+  {
+    "crop": "maize",
+    "error": "Response status code does not indicate success: 503 (Service Unavailable)."
+  },
+  {
+    "crop": "rice",
+    "error": "Response status code does not indicate success: 503 (Service Unavailable)."
+  },
+  {
+    "crop": "potato",
+    "error": "Response status code does not indicate success: 503 (Service Unavailable)."
+  },
+  {
+    "crop": "sugarcane",
+    "error": "Response status code does not indicate success: 503 (Service Unavailable)."
+  }
+]

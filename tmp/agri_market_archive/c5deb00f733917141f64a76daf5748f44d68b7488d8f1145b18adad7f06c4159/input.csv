@@ -1,0 +1,10 @@
+title,institution,url,category,notes
+Agriculture Marketing Information Service,Punjab Agriculture Department,https://www.amis.pk/,primary_market,Homepage could not be reliably retrieved during this collection
+AMIS overview,Punjab Information Technology Board,https://pitb.gov.pk/amis,institution_overview,Describes service without supplying the staged quotations
+Crop advisory,Punjab Agriculture Department,https://www.agripunjab.gov.pk/crop_advisory,publication_index,Index only; individual publications require review
+PPRI publications,Ayub Agricultural Research Institute,https://agripunjab.gov.pk/aari-publications-PPRISPR,publication_index,Index only; no expert approval recorded
+PPRI overview,Punjab Agriculture Department,https://agripunjab.gov.pk/ppri-overview,institution_overview,Institution reference only
+Department profile,University of Agriculture Faisalabad,https://web.uaf.edu.pk/FacultyProfile/Department?id=7,institution_overview,Institution reference only
+SPP abstract book 2024,MNS University of Agriculture Multan,https://mnsuam.edu.pk/images/Library/ABSTRACT_BOOK_SPP-2024.pdf,publication_reference,Reference only; no disease records extracted
+Okara market prices,MandiOye,https://mandioye.com/amis/city/okara,aggregator,Quotation staged pending original-source verification
+Chistian market prices,MandiOye,https://mandioye.com/amis/city/chistian?date=2026-10-31&page=2,aggregator,Quotation staged pending original-source verification

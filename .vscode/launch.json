@@ -1,0 +1,18 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "LeafSight Android (local)",
+      "request": "launch",
+      "type": "dart",
+      "toolArgs": ["--dart-define-from-file=supabase/.env.local.json"]
+    },
+    {
+      "name": "LeafSight Android (reviewer)",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "debug",
+      "toolArgs": ["--dart-define-from-file=supabase/.env.reviewer.json"]
+    }
+  ]
+}

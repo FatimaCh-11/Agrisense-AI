@@ -1,0 +1,46 @@
+project_id = "agrisense-ai"
+
+[api]
+enabled = true
+schemas = ["public", "storage", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[auth]
+enabled = true
+site_url = "http://localhost:5000"
+additional_redirect_urls = ["http://localhost:5000", "http://localhost:3000"]
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = false
+
+[functions.diagnose-crop]
+verify_jwt = true
+
+[functions.request-expert-review]
+verify_jwt = true
+
+[functions.diagnosis-image]
+verify_jwt = true
+
+[functions.weather-forecast]
+verify_jwt = true
+
+[functions.irrigation-plan]
+verify_jwt = true
+
+[functions.kisan-chat]
+verify_jwt = true
+
+[functions.submit-expert-review]
+verify_jwt = true
+
+[functions.admin-report]
+verify_jwt = true

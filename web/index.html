@@ -1,0 +1,209 @@
+<!DOCTYPE html><html><head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Bilingual crop, weather and market guidance for small farms in Punjab, Pakistan.">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="LeafSight">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png">
+
+  <title>LeafSight · Every leaf, understood.</title>
+  <link rel="manifest" href="manifest.json">
+  <style id="splash-screen-style">
+    html {
+      height: 100%
+    }
+
+    body {
+      margin: 0;
+      min-height: 100%;
+      background-color: #F5F2E9;
+          background-size: 100% 100%;
+    }
+
+    .center {
+      margin: 0;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      -ms-transform: translate(-50%, -50%);
+      transform: translate(-50%, -50%);
+    }
+
+    .contain {
+      display:block;
+      width:100%; height:100%;
+      object-fit: contain;
+    }
+
+    .stretch {
+      display:block;
+      width:100%; height:100%;
+    }
+
+    .cover {
+      display:block;
+      width:100%; height:100%;
+      object-fit: cover;
+    }
+
+    .bottom {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      -ms-transform: translate(-50%, 0);
+      transform: translate(-50%, 0);
+    }
+
+    .bottomLeft {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+    }
+
+    .bottomRight {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+    }
+
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: #F5F2E9;
+    }
+
+    #splash::before,
+    #splash::after {
+      position: absolute;
+      content: "";
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    #splash::before {
+      top: -112px;
+      left: -108px;
+      width: 220px;
+      height: 220px;
+      background: #E5EBDD;
+    }
+
+    #splash::after {
+      top: 112px;
+      right: -82px;
+      width: 176px;
+      height: 176px;
+      background: #FFF0D9;
+    }
+
+    .splash-accent {
+      position: absolute;
+      top: 38px;
+      right: 42px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #E9B95E;
+    }
+
+    .splash-stack {
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px;
+      transform: translateY(-20px);
+      text-align: center;
+    }
+
+    .splash-logo {
+      width: 76px;
+      height: 76px;
+      border-radius: 23px;
+      box-shadow: 0 8px 18px #1831291f;
+      object-fit: cover;
+    }
+
+    .splash-name {
+      margin-top: 8px;
+      color: #183129;
+      font: 700 27px/1.1 Georgia, "Times New Roman", serif;
+    }
+
+    .splash-urdu {
+      margin-top: 7px;
+      color: #183129;
+      font: 15px/1.55 "Noto Nastaliq Urdu", "Noto Naskh Arabic", serif;
+    }
+
+    .splash-tagline-urdu {
+      margin-top: 2px;
+      color: #547063;
+      font: 12px/1.55 "Noto Nastaliq Urdu", "Noto Naskh Arabic", serif;
+    }
+
+    .splash-tagline {
+      margin-top: 3px;
+      color: #85602E;
+      font: 600 10px/1.4 Arial, sans-serif;
+      letter-spacing: .35px;
+    }
+
+    .splash-credit {
+      margin-top: 10px;
+      color: #A96A2D;
+      font: 700 9px/1.4 Arial, sans-serif;
+      letter-spacing: .4px;
+    }
+  </style>
+  <script id="splash-screen-script">
+    function removeSplashFromWeb() {
+      document.getElementById("splash")?.remove();
+      document.getElementById("splash-branding")?.remove();
+      document.body.style.background = "transparent";
+    }
+    window.addEventListener('flutter-first-frame', removeSplashFromWeb);
+  </script>
+  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+</head>
+<body>
+  <div id="splash" role="status" aria-label="LeafSight">
+    <span class="splash-accent" aria-hidden="true"></span>
+    <div class="splash-stack">
+      <img class="splash-logo" src="assets/assets/branding/agrisense_brand.png" alt="">
+      <div class="splash-name">LeafSight</div>
+      <div class="splash-urdu" lang="ur" dir="rtl">لیف سائٹ</div>
+      <div class="splash-tagline-urdu" lang="ur" dir="rtl">ہر پتے کو سمجھیں</div>
+      <div class="splash-tagline">Every leaf, understood.</div>
+      <div class="splash-credit">AgriSense AI</div>
+    </div>
+  </div>
+  <script src="flutter_bootstrap.js" async=""></script>
+
+
+</body></html>
