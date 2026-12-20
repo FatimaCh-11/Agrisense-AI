@@ -54,6 +54,8 @@ flutter pub get
 
 Use your local Flutter build settings file for the connected backend. The repository's existing commands use `supabase/.env.local.json` for local runs and `supabase/.env.reviewer.json` for reviewer builds. These local files are not distributed with the source.
 
+Start from the tracked public-configuration template at `supabase/.env.example.json`, then save your actual public Supabase URL and anon/publishable key in an ignored local settings file. The template contains placeholders only. Never add a Gemini key or Supabase service-role key to Flutter settings.
+
 ```powershell
 flutter run -d chrome --dart-define-from-file=supabase/.env.local.json
 flutter devices
@@ -90,11 +92,13 @@ Firebase prints the hosting URL after deployment. The default site address is [l
 
 ## Verification status
 
-The 19 December 2026 local check passed Flutter analysis and 10 selected tests. Android and web release builds succeeded. Chrome displayed the welcome, login and registration screens, and the registration language switch changed the layout to RTL. A public Open-Meteo request returned a seven-day Sahiwal-area forecast.
+The latest recorded local verification passed 18 Flutter tests and a direct Dart analysis with no errors or warnings (24 informational lints remained). A Chrome walkthrough loaded the farmer dashboard, My Farm, Kisan Assistant, Weather & Water, Mandi Prices and Crop Doctor. A live crop-photo request returned a structured Gemini assessment and was saved to diagnosis history; the result was marked for expert review and did not prescribe chemicals. A live Kisan Assistant response and a seven-day Open-Meteo forecast were also observed.
 
-Live AI responses, database persistence, current market prices, expert review and public hosting still require end-to-end verification. Catalog coverage alone does not guarantee a current price for every crop and market. Disease information requires qualified review before authoritative treatment guidance is used.
+Coverage has limits: the weather location is an area approximation, irrigation persistence was not separately confirmed, mandi observations can be delayed or absent by crop/market (Chishtian had no quote in the recorded check), and the disease record still requires qualified expert review. The 50%/85% style model score is not a calibrated probability. Admin and expert workflows were not all exercised in that latest browser walkthrough. These observations are not a claim of a security audit or complete agronomic validation.
 
-Read the [local verification report](docs/LOCAL_VERIFICATION_2026-12-19.md) and [data acquisition report](docs/DATA_ACQUISITION_REPORT.md) for details.
+See the [competition submission pack](docs/COMPETITION_SUBMISSION.md), [AI prompt engineering log](docs/AI_PROMPT_ENGINEERING_LOG.md), [architecture diagram](docs/ARCHITECTURE.md), and [data acquisition report](docs/DATA_ACQUISITION_REPORT.md). Older dated verification files are historical snapshots, not current status.
+
+Competition materials are in the [architecture diagram](docs/ARCHITECTURE.md) and [submission walkthrough and disclosure](docs/COMPETITION_SUBMISSION.md).
 
 ## Responsible use
 

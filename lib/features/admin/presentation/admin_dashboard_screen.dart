@@ -18,7 +18,7 @@ class AdminDashboardScreen extends StatelessWidget {
           appBar: ScreenAppBar(
             title: Text('admin.title'.tr()),
             actions: [
-              AppBarLocaleActions(speechText: 'admin.title'.tr()),
+              AppBarLocaleActions(speechText: 'read_aloud.admin_dashboard'.tr()),
               IconButton(
                 tooltip: 'market.admin_prices'.tr(),
                 onPressed: () => context.push('/market'),

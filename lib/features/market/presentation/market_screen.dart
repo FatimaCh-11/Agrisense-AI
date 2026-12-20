@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/data/auth_repository.dart';
@@ -106,7 +107,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                 tooltip: 'market.add_price'.tr(),
                 onPressed: () => _editPrice(),
                 icon: const Icon(Icons.add_chart)),
-          AppBarLocaleActions(speechText: 'market.title'.tr()),
+          AppBarLocaleActions(speechText: 'read_aloud.market'.tr()),
         ]),
         body: SafeArea(
             child: Center(
@@ -114,53 +115,33 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                     constraints: const BoxConstraints(maxWidth: 1000),
                     child:
                         ListView(padding: const EdgeInsets.all(20), children: [
-                      Row(children: [
-                        Expanded(
-                            child: DropdownButtonFormField<String>(
-                                initialValue: crop,
-                                decoration: InputDecoration(
-                                    labelText: 'market.crop'.tr(),
-                                    prefixIcon: const Icon(Icons.grass)),
-                                items: _cropTypes
-                                    .map((c) => DropdownMenuItem(
-                                        value: c, child: Text('crops.$c'.tr())))
-                                    .toList(),
-                                onChanged: (v) {
-                                  if (v != null) _selectCrop(v);
-                                }))
-                      ]),
-                      const SizedBox(height: 14),
-                      farms.when(
-                          data: (items) {
-                            if (items.isEmpty) return const SizedBox.shrink();
-                            final farm =
-                                items.any((f) => f.name == selectedFarm)
-                                    ? selectedFarm
-                                    : items.first.name;
-                            if (selectedFarm == null) {
-                              WidgetsBinding.instance.addPostFrameCallback((_) {
-                                if (mounted && selectedFarm == null) {
-                                  setState(() => selectedFarm = farm);
-                                }
-                              });
-                            }
-                            return DropdownButtonFormField<String>(
-                                initialValue: farm,
-                                decoration: InputDecoration(
-                                    labelText: 'market.farm_location'.tr(),
-                                    prefixIcon:
-                                        const Icon(Icons.location_on_outlined)),
-                                items: items
-                                    .map((f) => DropdownMenuItem(
-                                        value: f.name,
-                                        child:
-                                            Text('${f.name} · ${f.district}')))
-                                    .toList(),
-                                onChanged: (v) =>
-                                    setState(() => selectedFarm = v));
-                          },
-                          error: (_, __) => const SizedBox.shrink(),
-                          loading: () => const LinearProgressIndicator()),
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              final cropField = _cropSelector();
+                              final farmField = _farmSelector(farms);
+                              if (constraints.maxWidth >= 650) {
+                                return Row(
+                                  children: [
+                                    Expanded(child: cropField),
+                                    const SizedBox(width: 14),
+                                    Expanded(child: farmField),
+                                  ],
+                                );
+                              }
+                              return Column(
+                                children: [
+                                  cropField,
+                                  const SizedBox(height: 12),
+                                  farmField,
+                                ],
+                              );
+                            },
+                          ),
+                        ),
+                      ),
                       const SizedBox(height: 14),
                       FutureBuilder<List<MarketPrice>>(
                           future: pricesFuture,
@@ -283,8 +264,8 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                                     dotData: const FlDotData(show: true),
                                   ),
                               ],
-                              minY: chart.minY * .95,
-                              maxY: chart.maxY * 1.05,
+                              minY: chart.minY,
+                              maxY: chart.maxY,
                               lineTouchData: LineTouchData(
                                 touchTooltipData: LineTouchTooltipData(
                                   getTooltipItems: (spots) => spots
@@ -317,7 +298,9 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                                                   CrossAxisAlignment.start,
                                               children: [
                                                 Text(
-                                                    'market.six_month_trend'
+                                                    (series.length > 1
+                                                            ? 'market.six_month_trend'
+                                                            : 'market.latest_rate')
                                                         .tr(),
                                                     style: Theme.of(context)
                                                         .textTheme
@@ -326,6 +309,16 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                                                             fontWeight:
                                                                 FontWeight
                                                                     .w800)),
+                                                const SizedBox(height: 3),
+                                                Text(
+                                                  'market.observation_count'.tr(
+                                                      args: [
+                                                        series.length.toString()
+                                                      ]),
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .bodySmall,
+                                                ),
                                                 const SizedBox(height: 6),
                                                 DropdownButtonFormField<String>(
                                                     initialValue: chosen,
@@ -342,45 +335,62 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                                                     onChanged: (v) => setState(
                                                         () => mandi = v)),
                                                 const SizedBox(height: 12),
-                                                SizedBox(
-                                                    height: 230,
-                                                    child:
-                                                        LineChart(chartData)),
-                                                Wrap(spacing: 16, children: [
-                                                  const _Legend(
-                                                      color: AppTheme.forest,
-                                                      labelKey:
-                                                          'market.history'),
-                                                  if (hasForecastHistory)
+                                                if (series.length > 1) ...[
+                                                  SizedBox(
+                                                      height: 260,
+                                                      child: LineChart(
+                                                          chartData)),
+                                                  const SizedBox(height: 6),
+                                                  Wrap(spacing: 16, children: [
                                                     const _Legend(
-                                                        color: AppTheme.wheat,
+                                                        color: AppTheme.forest,
                                                         labelKey:
-                                                            'market.moving_average')
-                                                ]),
+                                                            'market.history'),
+                                                    if (hasForecastHistory)
+                                                      const _Legend(
+                                                          color: AppTheme.wheat,
+                                                          labelKey:
+                                                              'market.moving_average')
+                                                  ]),
+                                                ] else
+                                                  _singleObservation(
+                                                      series.last),
                                                 const SizedBox(height: 10),
-                                                Text(
-                                                    '${'market.last_updated'.tr()}: ${DateFormat.yMMMd(context.locale.languageCode).format(series.last.date)} · ${series.last.source}',
-                                                    style: Theme.of(context)
-                                                        .textTheme
-                                                        .bodySmall),
+                                                _sourceSummary(series.last),
                                                 if (series.last.originalUnit !=
                                                     null)
-                                                  Text(
-                                                      '${'market.original_unit'.tr()}: ${series.last.originalUnit}'),
+                                                  Padding(
+                                                    padding:
+                                                        const EdgeInsets.only(
+                                                            top: 4),
+                                                    child: Text(
+                                                      '${'market.original_unit'.tr()}: ${series.last.originalUnit}',
+                                                      style: Theme.of(context)
+                                                          .textTheme
+                                                          .bodySmall,
+                                                    ),
+                                                  ),
                                                 if (series.last.sourceUrl !=
                                                     null)
-                                                  SelectableText(
-                                                      '${'market.source'.tr()}: ${series.last.sourceUrl}'),
-                                                if (series.last.liveFeed)
-                                                  TextButton(
-                                                    onPressed: () => launchUrl(
-                                                      Uri.parse(
-                                                          'https://pakdatahub.com'),
-                                                      mode: LaunchMode
-                                                          .externalApplication,
+                                                  Align(
+                                                    alignment:
+                                                        AlignmentDirectional
+                                                            .centerStart,
+                                                    child: TextButton.icon(
+                                                      onPressed: () =>
+                                                          launchUrl(
+                                                        Uri.parse(series.last
+                                                            .sourceUrl!),
+                                                        mode: LaunchMode
+                                                            .externalApplication,
+                                                      ),
+                                                      icon: const Icon(
+                                                          Icons.open_in_new,
+                                                          size: 18),
+                                                      label: Text(
+                                                          'market.open_source'
+                                                              .tr()),
                                                     ),
-                                                    child: const Text(
-                                                        'PakDataHub ↗'),
                                                   ),
                                                 if (series.last.delayed == true)
                                                   Text('market.delayed'.tr()),
@@ -480,6 +490,52 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                     ])))));
   }
 
+  Widget _cropSelector() => DropdownButtonFormField<String>(
+        initialValue: crop,
+        decoration: InputDecoration(
+          labelText: 'market.crop'.tr(),
+          prefixIcon: const Icon(Icons.grass),
+        ),
+        items: _cropTypes
+            .map((value) => DropdownMenuItem(
+                value: value, child: Text('crops.$value'.tr())))
+            .toList(),
+        onChanged: (value) {
+          if (value != null) _selectCrop(value);
+        },
+      );
+
+  Widget _farmSelector(AsyncValue<List<FarmLocation>> farms) => farms.when(
+        data: (items) {
+          if (items.isEmpty) return const SizedBox.shrink();
+          final farm = items.any((item) => item.name == selectedFarm)
+              ? selectedFarm
+              : items.first.name;
+          if (selectedFarm == null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && selectedFarm == null) {
+                setState(() => selectedFarm = farm);
+              }
+            });
+          }
+          return DropdownButtonFormField<String>(
+            initialValue: farm,
+            decoration: InputDecoration(
+              labelText: 'market.farm_location'.tr(),
+              prefixIcon: const Icon(Icons.location_on_outlined),
+            ),
+            items: items
+                .map((item) => DropdownMenuItem(
+                    value: item.name,
+                    child: Text('${item.name} · ${item.district}')))
+                .toList(),
+            onChanged: (value) => setState(() => selectedFarm = value),
+          );
+        },
+        error: (_, __) => const SizedBox.shrink(),
+        loading: () => const LinearProgressIndicator(),
+      );
+
   Widget _profitCard(List<MarketPrice> all, String chosen) {
     final latest = all.where((p) => p.mandi == chosen).fold<MarketPrice?>(
         null, (old, p) => old == null || p.date.isAfter(old.date) ? p : old);
@@ -562,6 +618,88 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
               ],
             ])));
   }
+
+  Widget _singleObservation(MarketPrice price) => Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(top: 2),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: const Color(0xFFEAF4ED),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: const Icon(Icons.price_change_outlined,
+                  color: AppTheme.forest),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'PKR ${NumberFormat('#,##0', context.locale.languageCode).format(price.price)}',
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                          color: AppTheme.darkForest,
+                          fontWeight: FontWeight.w800,
+                        ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    DateFormat.yMMMd(context.locale.languageCode)
+                        .format(price.date),
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'market.sparse_history'.tr(),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: const Color(0xFF52645B),
+                        ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Widget _sourceSummary(MarketPrice price) => Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          const Icon(Icons.article_outlined,
+              size: 18, color: AppTheme.forest),
+          Text(
+            '${'market.last_updated'.tr()}: ${DateFormat.yMMMd(context.locale.languageCode).format(price.date)}',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+          Chip(
+            visualDensity: VisualDensity.compact,
+            label: Text(price.sample
+                ? 'common.sample_data'.tr()
+                : price.liveFeed
+                    ? 'market.live_source'.tr()
+                    : price.source),
+          ),
+          if (price.delayed == true)
+            Chip(
+              visualDensity: VisualDensity.compact,
+              avatar: const Icon(Icons.schedule, size: 16),
+              label: Text('market.delayed'.tr()),
+            ),
+        ],
+      );
 
   Widget _field(String label, TextEditingController controller,
           {required ValueChanged<String> onChanged}) =>
@@ -839,12 +977,14 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
         .toList();
     final ys = prices.map((p) => p.price).toList();
     final lowest = ys.reduce(math.min), highest = ys.reduce(math.max);
+    final spread = highest - lowest;
+    final padding = spread == 0 ? math.max(highest.abs() * .04, 1) : spread * .15;
     return (
       spots: spots,
       start: start,
       maxX: math.max(1, spots.last.x),
-      minY: math.max(0, lowest - (highest == lowest ? 1 : 0)),
-      maxY: highest == lowest ? highest + 1 : highest
+      minY: math.max(0, lowest - padding),
+      maxY: highest + padding
     );
   }
 

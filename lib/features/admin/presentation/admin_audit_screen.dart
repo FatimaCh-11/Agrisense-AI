@@ -194,7 +194,8 @@ class _AdminAuditScreenState extends ConsumerState<AdminAuditScreen> {
                 onPressed: _exporting || _filtered.isEmpty ? null : _export,
                 icon: _exporting
                     ? const SizedBox(
-                        width: 18, height: 18,
+                        width: 18,
+                        height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.download_outlined),
                 label: Text('admin.export_audit'.tr()),
@@ -224,30 +225,34 @@ class _AdminAuditScreenState extends ConsumerState<AdminAuditScreen> {
                             itemCount: _filtered.length,
                             itemBuilder: (context, index) {
                               final entry = _filtered[index];
-                              return Card(
-                                  child: ExpansionTile(
-                                leading: const Icon(Icons.history,
-                                    color: Color(0xFF256548)),
-                                title: Text(entry.action,
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.w700)),
-                                subtitle: Text(
-                                    '${entry.actorName?.isNotEmpty == true ? entry.actorName : 'admin.system_actor'.tr()} · ${entry.entity} · ${DateFormat.yMMMd(context.locale.languageCode).add_jm().format(entry.createdAt)}',
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis),
-                                childrenPadding:
-                                    const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                                children: [
-                                  if (entry.entityId != null)
-                                    SelectableText(
-                                        '${'admin.entity_id'.tr()}: ${entry.entityId}'),
-                                  SelectableText(
-                                      '${'admin.actor_id'.tr()}: ${entry.actorId ?? '—'}'),
-                                  SelectableText(
-                                      const JsonEncoder.withIndent('  ')
-                                          .convert(entry.metadata)),
-                                ],
-                              ));
+                              return Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: Card(
+                                    child: ExpansionTile(
+                                      leading: const Icon(Icons.history,
+                                          color: Color(0xFF256548)),
+                                      title: Text(entry.action,
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.w700)),
+                                      subtitle: Text(
+                                          '${entry.actorName?.isNotEmpty == true ? entry.actorName : 'admin.system_actor'.tr()} · ${entry.entity} · ${DateFormat.yMMMd(context.locale.languageCode).add_jm().format(entry.createdAt)}',
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis),
+                                      childrenPadding:
+                                          const EdgeInsets.fromLTRB(
+                                              16, 0, 16, 14),
+                                      children: [
+                                        if (entry.entityId != null)
+                                          SelectableText(
+                                              '${'admin.entity_id'.tr()}: ${entry.entityId}'),
+                                        SelectableText(
+                                            '${'admin.actor_id'.tr()}: ${entry.actorId ?? '—'}'),
+                                        SelectableText(
+                                            const JsonEncoder.withIndent('  ')
+                                                .convert(entry.metadata)),
+                                      ],
+                                    ),
+                                  ));
                             },
                           )),
         ),

@@ -56,7 +56,7 @@ class AdminRepository {
     final rows = await _client
         .from('diseases_kb')
         .select(
-            'id,crop_type,name_en,name_ur,symptoms,causes,organic_treatment,chemical_treatment,prevention,favorable_weather,severity_guide,source_reference,is_sample_data,is_verified')
+            'id,crop_type,name_en,name_ur,symptoms,causes,organic_treatment,chemical_treatment,prevention,favorable_weather,severity_guide,source_reference,is_sample_data,is_verified,source_name,source_verified,spreading_nature,agronomist_review_status')
         .order('crop_type')
         .order('name_en')
         .limit(1000);
@@ -67,12 +67,6 @@ class AdminRepository {
 
   Future<void> saveDisease(
       {String? id, required Map<String, dynamic> values}) async {
-    final verified = values['is_verified'] == true;
-    values = {
-      ...values,
-      'verified_by': verified ? _client.auth.currentUser?.id : null,
-      'verified_at': verified ? DateTime.now().toUtc().toIso8601String() : null,
-    };
     if (id == null) {
       await _client.from('diseases_kb').insert(values);
     } else {

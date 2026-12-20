@@ -112,9 +112,7 @@ class _CropDoctorScreenState extends ConsumerState<CropDoctorScreen> {
           title: Text('crop_doctor.title'.tr(),
               style: const TextStyle(fontWeight: FontWeight.w800)),
           actions: [
-            AppBarLocaleActions(
-                speechText:
-                    '${'crop_doctor.title'.tr()}. ${'crop_doctor.subtitle'.tr()}'),
+            AppBarLocaleActions(speechText: 'read_aloud.crop_doctor'.tr()),
             IconButton(
               tooltip: 'crop_doctor.history'.tr(),
               onPressed: () => context.push('/diagnoses'),
@@ -132,7 +130,10 @@ class _CropDoctorScreenState extends ConsumerState<CropDoctorScreen> {
                 children: [
                   Text('crop_doctor.subtitle'.tr(),
                       style: TextStyle(
-                          color: Colors.blueGrey.shade700, height: 1.5)),
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                          height: 1.5,
+                          shadows: AppTheme.wallpaperTextHalo)),
                   const SizedBox(height: 18),
                   _cropPicker(),
                   const SizedBox(height: 14),
@@ -199,7 +200,10 @@ class _CropDoctorScreenState extends ConsumerState<CropDoctorScreen> {
                             style: Theme.of(context)
                                 .textTheme
                                 .bodySmall
-                                ?.copyWith(color: Colors.blueGrey.shade700))),
+                                ?.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                    shadows: AppTheme.wallpaperTextHalo))),
                   ]),
                 ],
               ),
@@ -366,7 +370,14 @@ class _PhotoAction extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
       height: 52,
       child: OutlinedButton.icon(
-          onPressed: onTap, icon: Icon(icon), label: Text(label)));
+          style: OutlinedButton.styleFrom(
+            backgroundColor: Colors.white.withValues(alpha: .78),
+            foregroundColor: AppTheme.forest,
+            side: BorderSide(color: AppTheme.forest.withValues(alpha: .65)),
+          ),
+          onPressed: onTap,
+          icon: Icon(icon),
+          label: Text(label)));
 }
 
 class _AnalysisStepper extends StatelessWidget {

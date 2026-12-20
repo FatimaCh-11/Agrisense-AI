@@ -1,3 +1,5 @@
+import { markets, selectMarketPrices, withChishtianHistory, type PriceRow } from "./market_prices.ts";
+
 // Read-only adapter for the public market observations supplied by PakDataHub.
 const crops: Record<string, string[]> = {
   wheat: ["wheat"],
@@ -7,13 +9,6 @@ const crops: Record<string, string[]> = {
     "rice_kainat_new", "rice_basmati_super_old", "rice_kainat_old"],
   potato: ["potato_fresh", "potato_store", "potato_sugar_free"],
   sugarcane: ["sugarcane"],
-};
-const markets: Record<string, [string, string]> = {
-  sahiwal: ["Sahiwal", "Sahiwal"],
-  okara: ["Okara", "Okara"],
-  pakpattan: ["Pakpattan", "Pakpattan"],
-  multan: ["Multan", "Multan"],
-  chistian: ["Chishtian", "Bahawalnagar"],
 };
 const cache = new Map<string, { expires: number; rows: unknown[] }>();
 
@@ -47,16 +42,22 @@ Deno.serve(async (request) => {
     }));
     const results = attempts.flatMap((a) => a.status === "fulfilled" ? [a.value] : []);
     if (!results.length) throw new Error("Price provider unavailable");
-    const seen = new Set<string>();
-    const rows = results.flat().flatMap((item) => {
+    const latest = selectMarketPrices(results.flat());
+    const observations = await withChishtianHistory(latest, slugs, async (slug): Promise<PriceRow[]> => {
+      const url = new URL("https://api.pakdatahub.com/v1/agri/prices");
+      url.searchParams.set("commodity", slug);
+      url.searchParams.set("market", "chistian");
+      url.searchParams.set("sort", "desc");
+      url.searchParams.set("limit", "1");
+      const response = await fetch(url, { headers: { "X-API-Key": key }, signal: AbortSignal.timeout(15000) });
+      if (!response.ok) return [];
+      const payload = await response.json();
+      return payload.success === true && Array.isArray(payload.data) ? payload.data : [];
+    });
+    const rows = observations.flatMap((item) => {
       const market = markets[String(item.market_slug)];
       const fqp = item.fqp;
-      if (!market || item.province !== "Punjab" || item.unit !== "pkr_per_100kg" ||
-          typeof fqp !== "number" || !Number.isFinite(fqp) || fqp <= 0 ||
-          typeof item.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.date)) return [];
-      const marketSlug = String(item.market_slug);
-      if (seen.has(marketSlug)) return [];
-      seen.add(marketSlug);
+      if (!market || typeof fqp !== "number" || typeof item.date !== "string") return [];
       return [{
         id: `pakdatahub:${item.market_slug}:${item.commodity_slug}:${item.date}`,
         crop_type: body.crop, mandi_name: market[0], district: market[1],

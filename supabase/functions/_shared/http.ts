@@ -21,18 +21,19 @@ export async function fetchWithRetry(
   input: string | URL,
   init: RequestInit,
   timeoutMs = 30_000,
+  maxAttempts = 2,
 ): Promise<Response> {
   let lastError: unknown;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await fetch(input, { ...init, signal: controller.signal });
-      if (response.ok || attempt === 1 || response.status < 500) return response;
+      if (response.ok || attempt === maxAttempts - 1 || response.status < 500) return response;
       lastError = new Error("Upstream service unavailable");
     } catch (error) {
       lastError = error;
-      if (attempt === 1) break;
+      if (attempt === maxAttempts - 1) break;
     } finally {
       clearTimeout(timer);
     }

@@ -64,9 +64,7 @@ class _WeatherWaterScreenState extends ConsumerState<WeatherWaterScreen> {
         appBar: ScreenAppBar(
           title: Text('weather_water.title'.tr()),
           actions: [
-            AppBarLocaleActions(
-                speechText:
-                    '${'weather_water.title'.tr()}. ${'weather_water.seven_day'.tr()}')
+            AppBarLocaleActions(speechText: 'read_aloud.weather_water'.tr())
           ],
         ),
         body: SafeArea(
@@ -117,6 +115,19 @@ class _WeatherWaterScreenState extends ConsumerState<WeatherWaterScreen> {
                                   }),
                               const SizedBox(height: 18),
                               SegmentedButton<int>(
+                                  style: ButtonStyle(
+                                    foregroundColor:
+                                        WidgetStateProperty.all(AppTheme.ink),
+                                    backgroundColor:
+                                        WidgetStateProperty.resolveWith(
+                                            (states) {
+                                      if (states
+                                          .contains(WidgetState.selected)) {
+                                        return const Color(0xFFD6EBDD);
+                                      }
+                                      return Colors.white;
+                                    }),
+                                  ),
                                   segments: [
                                     ButtonSegment(
                                         value: 0,
@@ -130,9 +141,7 @@ class _WeatherWaterScreenState extends ConsumerState<WeatherWaterScreen> {
                                         icon: const Icon(
                                             Icons.water_drop_outlined))
                                   ],
-                                  selected: {
-                                    tab
-                                  },
+                                  selected: {tab},
                                   onSelectionChanged: (v) =>
                                       setState(() => tab = v.first)),
                               const SizedBox(height: 18),
@@ -170,10 +179,11 @@ class _WeatherWaterScreenState extends ConsumerState<WeatherWaterScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('weather_water.seven_day'.tr(),
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w800)),
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        letterSpacing: .15,
+                        shadows: AppTheme.wallpaperTextHalo)),
                 const SizedBox(height: 10),
                 if (data.cached)
                   Card(
@@ -307,7 +317,7 @@ class _WeatherWaterScreenState extends ConsumerState<WeatherWaterScreen> {
                           ),
                         ),
                       Card(
-                          color: const Color(0xFFE7F3EA),
+                          color: Colors.white,
                           child: Padding(
                               padding: const EdgeInsets.all(16),
                               child: Row(
@@ -325,7 +335,11 @@ class _WeatherWaterScreenState extends ConsumerState<WeatherWaterScreen> {
                           style: Theme.of(context)
                               .textTheme
                               .titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w800)),
+                              ?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                  letterSpacing: .15,
+                                  shadows: AppTheme.wallpaperTextHalo)),
                       const SizedBox(height: 8),
                       ...p.days.map((d) => Card(
                           child: Padding(
@@ -377,7 +391,13 @@ class _WeatherWaterScreenState extends ConsumerState<WeatherWaterScreen> {
                                 child: Text('• $a')))
                           ]),
                       Text('weather_water.water_disclaimer'.tr(),
-                          style: Theme.of(context).textTheme.bodySmall),
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                  shadows: AppTheme.wallpaperTextHalo)),
                     ]);
               }),
       ]);

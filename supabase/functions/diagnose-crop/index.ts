@@ -6,6 +6,13 @@ import { imageMime, visionPayload } from "../_shared/gemini_vision.ts";
 
 type ServiceClient = ReturnType<typeof createClient<any>>;
 
+class GeminiServiceError extends Error {
+  constructor(readonly status: number, readonly kind: "timeout" | "upstream" | "network") {
+    super(`Gemini ${kind} error (${status})`);
+    this.name = "GeminiServiceError";
+  }
+}
+
 const requestSchema = z.object({
   image_path: z.string().min(3).max(240).regex(/^[0-9a-f-]{36}\/[A-Za-z0-9._-]+$/i),
   progress_id: z.string().uuid(),
@@ -37,6 +44,8 @@ type DiseaseRow = {
   organic_treatment: string; chemical_treatment: string; prevention: string; source_reference: string;
   pathogen_scientific_name: string | null; treatment_approved_by: string | null;
   treatment_approved_at: string | null;
+  source_name: string | null; source_verified: boolean; spreading_nature: string | null;
+  agronomist_review_status: string; is_verified: boolean;
 };
 const visualCategories: Record<string, [string, string]> = {
   healthy: ["Healthy", "صحت مند"],
@@ -66,12 +75,23 @@ const diagnosisResponseSchema = {
 
 async function askGemini(apiKey: string, prompt: string, schema: Record<string, unknown>, image: { mimeType: string; data: string }, text: string) {
   const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + DIAGNOSIS_MODEL_VERSION + ":generateContent";
-  const response = await fetchWithRetry(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-    body: JSON.stringify(visionPayload(prompt, schema, image, text)),
-  });
-  if (!response.ok) throw new Error("AI service unavailable");
+  let response: Response;
+  try {
+    response = await fetchWithRetry(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify(visionPayload(prompt, schema, image, text)),
+    }, 55_000, 1);
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new GeminiServiceError(504, "timeout");
+    }
+    throw new GeminiServiceError(502, "network");
+  }
+  if (!response.ok) {
+    console.warn("Gemini image request failed", { status: response.status });
+    throw new GeminiServiceError(response.status, "upstream");
+  }
   const result = await response.json();
   const textResult = result?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text ?? "").join("");
   if (typeof textResult !== "string" || !textResult) throw new Error("AI returned an empty response");
@@ -80,7 +100,7 @@ async function askGemini(apiKey: string, prompt: string, schema: Record<string, 
 
 function diseaseText(row: DiseaseRow | null, language: string, type: "name" | "organic" | "chemical" | "prevention"): string {
   if (!row) return "";
-  if (type === "name") return language === "ur" ? row.name_ur : row.name_en;
+  if (type === "name") return language === "ur" && row.name_ur.trim() ? row.name_ur : row.name_en;
   if (type === "organic") return row.organic_treatment;
   if (type === "chemical") return row.chemical_treatment;
   return row.prevention;
@@ -145,10 +165,21 @@ Deno.serve(async (request) => {
     const { data: auth, error: authError } = await caller.auth.getUser(jwt);
     if (authError || !auth.user) return jsonResponse({ error: "Your session has expired. Please sign in again." }, 401);
     const userId = auth.user.id;
+    const userClient = createClient(url, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${jwt}` } },
+    });
     const service = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     serviceClient = service;
-    const { data: profile } = await service.from("profiles").select("role,preferred_language").eq("id", userId).single();
-    if (profile?.role !== "farmer") return jsonResponse({ error: "Crop diagnosis is available to farmer accounts." }, 403);
+    const { data: profile, error: profileError } = await userClient.from("profiles")
+      .select("role,preferred_language").eq("id", userId).maybeSingle();
+    if (profileError) {
+      console.error("diagnose-crop profile lookup failed", { userId, code: profileError.code, message: profileError.message });
+      return jsonResponse({ code: "profile_lookup_failed", error: "We could not verify your account role. Please retry." }, 500);
+    }
+    if (!profile) return jsonResponse({ code: "profile_missing", error: "Your account profile is missing. Contact support to restore your Farmer profile." }, 403);
+    const role = String(profile.role ?? "").trim().toLowerCase();
+    if (role !== "farmer") return jsonResponse({ code: "wrong_role", role: role || null, error: `Crop diagnosis is for Farmer accounts. Current role: ${role || "not set"}.` }, 403);
     const body = requestSchema.safeParse(await request.json().catch(() => null));
     if (!body.success) return jsonResponse({ error: "Check your photo and crop selection, then try again." }, 400);
     if (body.data.crop_type === "unknown" && !body.data.crop_id) {
@@ -169,7 +200,7 @@ Deno.serve(async (request) => {
     let latitude: number | null = null;
     let longitude: number | null = null;
     if (cropId) {
-      const { data: crop, error } = await service.from("crops")
+      const { data: crop, error } = await userClient.from("crops")
         .select("id,crop_type,farms!inner(owner_id,latitude,longitude)")
         .eq("id", cropId).eq("farms.owner_id", userId).eq("farms.is_sample_data", false).eq("is_sample_data", false).single();
       if (error || !crop) return jsonResponse({ error: "That crop could not be found in your farm." }, 404);
@@ -200,16 +231,17 @@ Deno.serve(async (request) => {
       });
     }
 
-    const selection = service.from("diseases_kb")
-      .select("id,crop_type,name_en,name_ur,symptoms,organic_treatment,chemical_treatment,prevention,source_reference,pathogen_scientific_name,treatment_approved_by,treatment_approved_at")
-      .eq("is_sample_data", false).eq("is_verified", true);
+    const selection = userClient.from("diseases_kb")
+      .select("id,crop_type,name_en,name_ur,symptoms,organic_treatment,chemical_treatment,prevention,source_reference,pathogen_scientific_name,treatment_approved_by,treatment_approved_at,source_name,source_verified,spreading_nature,agronomist_review_status,is_verified")
+      .eq("is_sample_data", false).neq("agronomist_review_status", "rejected")
+      .or("source_verified.eq.true,is_verified.eq.true");
     const { data: rows, error: kbError } = cropType === "unknown" ? await selection : await selection.eq("crop_type", cropType);
     if (kbError) return jsonResponse({ error: "Disease references are temporarily unavailable. Please retry." }, 503);
     const candidates = (rows as DiseaseRow[]).filter((row) => !!row.source_reference?.trim());
     const byId = new Map(candidates.map((row) => [row.id, row]));
-    const candidateText = candidates.map((row) => row.id + " | " + row.name_en + " | " + row.name_ur + " | Symptoms: " + row.symptoms).join("\n");
+    const candidateText = candidates.map((row) => row.id + " | " + row.name_en + " | Pathogen: " + (row.pathogen_scientific_name ?? "not recorded") + " | Symptoms: " + (row.symptoms || "not recorded") + " | Spreading: " + (row.spreading_nature ?? "not recorded") + " | Source: " + row.source_reference).join("\n");
     const prompt = DIAGNOSIS_PROMPT_V2 + "\nCrop: " + cropType + "\nReply language: " + language +
-      "\nCandidate diseases from verified, non-sample knowledge-base records (the only IDs allowed):\n" + candidateText;
+      "\nCandidate diseases from source-verified or agronomist-reviewed, non-sample knowledge-base records (the only disease IDs allowed):\n" + candidateText;
     await setProgress(service, progressId, userId, "analysing_leaf");
     const modelResult = diagnosisSchema.parse(await askGemini(geminiKey, prompt, diagnosisResponseSchema, image, "Assess only visible plant symptoms."));
     const predictions = modelResult.predictions
@@ -227,11 +259,16 @@ Deno.serve(async (request) => {
           visible_evidence: prediction.visible_evidence,
           pathogen_scientific_name: row?.pathogen_scientific_name ?? null,
           source_reference: row?.source_reference ?? "",
+          source_name: row?.source_name ?? null,
+          source_verified: row?.source_verified ?? false,
+          spreading_nature: row?.spreading_nature ?? null,
+          agronomist_review_status: row?.agronomist_review_status ?? "pending",
         };
       });
     if (!predictions.length) predictions.push({
       disease_id: "uncertain", disease_name: visualCategories.uncertain[profile.preferred_language === "ur" ? 1 : 0],
       confidence: 0, visible_evidence: [], pathogen_scientific_name: null, source_reference: "",
+      source_name: null, source_verified: false, spreading_nature: null, agronomist_review_status: "pending",
     });
     const top = predictions[0];
     const confidence = top.confidence;
@@ -244,7 +281,7 @@ Deno.serve(async (request) => {
     if (disease?.treatment_approved_by && disease.treatment_approved_at) {
       const { data: approver } = await service.from("profiles").select("role")
         .eq("id", disease.treatment_approved_by).maybeSingle();
-      treatmentApproved = approver?.role === "expert";
+      treatmentApproved = approver?.role === "expert" && disease.is_verified && disease.agronomist_review_status === "approved";
     }
     await setProgress(service, progressId, userId, "checking_weather");
     let weather: Record<string, unknown> = { unavailable: true };
@@ -273,9 +310,22 @@ Deno.serve(async (request) => {
         ? (top.disease_id === "healthy" ? healthyAdvice : generalAdvice) : diseaseText(disease, profile.preferred_language, "prevention"),
       source_reference: disease?.source_reference ?? "",
     };
-    const limitations = [...modelResult.limitations,
+    const noCandidateLimitation = profile.preferred_language === "ur"
+      ? "اس فصل کے لیے تصدیق شدہ ماخذ سے کوئی بیماری امیدوار دستیاب نہیں۔"
+      : "No source-verified disease candidate is available for this crop.";
+    const missingSymptomSource = disease && !disease.symptoms.trim()
+      ? (profile.preferred_language === "ur"
+        ? "اس بیماری کے ماخذ میں علامات درج نہیں؛ نتیجے کی ماہر سے تصدیق ضروری ہے۔"
+        : "The cited source does not list symptoms for this disease; an expert should verify the visual match.")
+      : null;
+    const limitations = [
+      ...(candidates.length === 0 ? [noCandidateLimitation] : []),
+      ...(missingSymptomSource ? [missingSymptomSource] : []),
       profile.preferred_language === "ur" ? "یہ تصویر پر مبنی مصنوعی ذہانت کی رائے ہے، لیبارٹری کی تصدیق نہیں۔" : "This is an AI suggestion from a photo, not a laboratory-confirmed diagnosis.",
       profile.preferred_language === "ur" ? "کیمیائی استعمال سے پہلے مقامی محکمہ زراعت اور پروڈکٹ لیبل سے تصدیق کریں۔" : "Confirm any chemical use with your local agriculture extension office and the product label.",
+      ...modelResult.limitations.filter((item) =>
+        !/no valid candidate disease ids|no candidate disease ids/i.test(item) &&
+        !(candidates.length > 0 && /candidate/i.test(item))),
     ].slice(0, 8);
     const aiResult = {
       is_plant: true, crop_type: cropType, image_quality: gate.image_quality, predictions, severity: modelResult.severity,
@@ -298,6 +348,14 @@ Deno.serve(async (request) => {
     });
   } catch (error) {
     console.error("diagnose-crop failed", error);
+    if (error instanceof GeminiServiceError) {
+      const message = error.kind === "timeout"
+        ? "Gemini image analysis took too long. Please retry in a moment."
+        : error.status === 429
+          ? "Gemini is busy right now. Please wait a moment and retry."
+          : "Gemini could not analyse this image right now. Please retry shortly.";
+      return jsonResponse({ code: "gemini_error", status: error.status, error: message }, error.status);
+    }
     return jsonResponse({ error: "We could not complete the diagnosis. Check your connection and retry." }, 503);
   } finally {
     if (serviceClient && progressId && progressUserId) {

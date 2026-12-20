@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +10,7 @@ import '../../../core/data/auth_repository.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_bar_locale_actions.dart';
+import '../../../core/widgets/leafsight_brand_mark.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -118,224 +121,295 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: SingleChildScrollView(
                     child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 460),
-          child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    LayoutBuilder(builder: (context, constraints) {
-                      final brand = Row(children: [
-                        Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                                color: AppTheme.forest,
-                                borderRadius: BorderRadius.circular(16)),
-                            child: const Icon(Icons.eco_rounded,
-                                color: Colors.white)),
-                        const SizedBox(width: 12),
-                        Expanded(
-                            child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                              const Text('LeafSight',
-                                  style: TextStyle(
-                                      fontSize: 19,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppTheme.ink)),
-                              Text('auth.tagline'.tr(),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style:
-                                      const TextStyle(color: Colors.blueGrey)),
-                            ])),
-                      ]);
-                      return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              brand,
-                              const SizedBox(height: 8),
-                              Align(
-                                  alignment: AlignmentDirectional.centerEnd,
-                                  child: AppBarLocaleActions(
-                                      speechText: 'auth.welcome'.tr())),
-                            ]);
-                    }),
-                    const SizedBox(height: 38),
-                    Text(
-                        (_isSignUp ? 'auth.create_account' : 'auth.welcome')
-                            .tr(),
-                        style: const TextStyle(
-                            fontSize: 30,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.ink)),
-                    const SizedBox(height: 8),
-                    Text(
-                        (_isSignUp ? 'auth.signup_subtitle' : 'auth.subtitle')
-                            .tr(),
-                        style: TextStyle(
-                            color: Colors.blueGrey.shade700, fontSize: 15)),
-                    const SizedBox(height: 26),
-                    Form(
-                        key: _formKey,
-                        child: Column(children: [
-                          if (_isSignUp) ...[
-                            TextFormField(
-                              controller: _fullName,
-                              textCapitalization: TextCapitalization.words,
-                              autofillHints: const [AutofillHints.name],
-                              decoration: InputDecoration(
-                                  labelText: 'auth.full_name'.tr(),
-                                  prefixIcon: const Icon(Icons.person_outline)),
-                              validator: (value) =>
-                                  value == null || value.trim().isEmpty
-                                      ? 'auth.name_required'.tr()
-                                      : null,
-                            ),
-                            const SizedBox(height: 14),
-                          ],
-                          TextFormField(
-                              controller: _email,
-                              keyboardType: TextInputType.emailAddress,
-                              autofillHints: const [AutofillHints.email],
-                              decoration: InputDecoration(
-                                  labelText: 'auth.email'.tr(),
-                                  prefixIcon: const Icon(
-                                      Icons.alternate_email_rounded)),
-                              validator: (v) => v == null || !v.contains('@')
-                                  ? 'auth.invalid_email'.tr()
-                                  : null),
-                          const SizedBox(height: 14),
-                          TextFormField(
-                              controller: _password,
-                              obscureText: !_showPassword,
-                              autofillHints: _isSignUp
-                                  ? const [AutofillHints.newPassword]
-                                  : const [AutofillHints.password],
-                              decoration: InputDecoration(
-                                  labelText: 'auth.password'.tr(),
-                                  prefixIcon:
-                                      const Icon(Icons.lock_outline_rounded),
-                                  suffixIcon: IconButton(
-                                      onPressed: () => setState(
-                                          () => _showPassword = !_showPassword),
-                                      icon: Icon(_showPassword
-                                          ? Icons.visibility_off
-                                          : Icons.visibility))),
-                              validator: (v) => v == null || v.length < 6
-                                  ? 'auth.short_password'.tr()
-                                  : null,
-                              onFieldSubmitted: (_) => _login()),
-                          const SizedBox(height: 18),
-                          SizedBox(
-                              width: double.infinity,
-                              height: 54,
-                              child: FilledButton.icon(
-                                onPressed: _busy ? null : () => _login(),
-                                icon: _busy
-                                    ? const SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            color: Colors.white))
-                                    : const Icon(Icons.login_rounded),
-                                label: Text((_isSignUp
-                                        ? 'auth.create_account'
-                                        : 'auth.sign_in')
-                                    .tr()),
-                              )),
-                        ])),
-                    const SizedBox(height: 8),
-                    Center(
-                        child: TextButton(
-                            onPressed: _busy
-                                ? null
-                                : () => setState(() => _isSignUp = !_isSignUp),
-                            child: Text((_isSignUp
-                                    ? 'auth.have_account'
-                                    : 'auth.need_account')
-                                .tr()))),
-                    if (!_isSignUp &&
-                        (kDebugMode || AppConfig.demoMode) &&
-                        AppConfig.demoPassword.isNotEmpty) ...[
-                      const SizedBox(height: 28),
-                      Row(children: [
-                        Expanded(child: Divider(color: Colors.grey.shade300)),
-                        Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Text('auth.demo_prompt'.tr(),
-                                style: TextStyle(
-                                    color: Colors.blueGrey.shade600))),
-                        Expanded(child: Divider(color: Colors.grey.shade300))
-                      ]),
-                      const SizedBox(height: 12),
-                      Card(
-                          child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(children: [
-                                      const Icon(Icons.science_outlined,
-                                          color: AppTheme.forest),
-                                      const SizedBox(width: 8),
-                                      Text('auth.demo_title'.tr(),
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleMedium
-                                              ?.copyWith(
-                                                  fontWeight: FontWeight.w800))
-                                    ]),
-                                    const SizedBox(height: 4),
-                                    Text('auth.demo_help'.tr(),
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall
-                                            ?.copyWith(color: Colors.blueGrey)),
-                                    const SizedBox(height: 12),
-                                    // A public reviewer build may use the production
-                                    // backend. Never expose a shared full-access admin
-                                    // account there; keep it available for local debug only.
-                                    for (final item in (kDebugMode
-                                        ? _demos
-                                        : _demos.where(
-                                            (demo) => demo.$3 != 'Admin'))) ...[
+          child: Container(
+              margin: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: Colors.white, width: 1.6)),
+              child: ClipRRect(
+                  borderRadius: BorderRadius.circular(27),
+                  child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+                      child: Container(
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: .86),
+                              borderRadius: BorderRadius.circular(27)),
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                LayoutBuilder(builder: (context, constraints) {
+                                  final brand = Row(children: [
+                                    const LeafSightBrandMark(size: 48),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                        child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                          const Text('LeafSight',
+                                              style: TextStyle(
+                                                  fontSize: 19,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: AppTheme.ink,
+                                                  letterSpacing: .15)),
+                                          Text('auth.tagline'.tr(),
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                  color: AppTheme.ink,
+                                                  fontWeight: FontWeight.w600)),
+                                        ])),
+                                  ]);
+                                  return Container(
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                          border: Border.all(
+                                              color: Colors.white
+                                                  .withValues(alpha: .95),
+                                              width: 1.2),
+                                          borderRadius:
+                                              BorderRadius.circular(20)),
+                                      child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            brand,
+                                            const SizedBox(height: 8),
+                                            Align(
+                                                alignment: AlignmentDirectional
+                                                    .centerEnd,
+                                                child: AppBarLocaleActions(
+                                                    speechText:
+                                                        'read_aloud.login'.tr(),
+                                                    wallpaperStyle: true)),
+                                          ]));
+                                }),
+                                const SizedBox(height: 38),
+                                Text(
+                                    (_isSignUp
+                                            ? 'auth.create_account'
+                                            : 'auth.welcome')
+                                        .tr(),
+                                    style: const TextStyle(
+                                        fontSize: 30,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppTheme.ink)),
+                                const SizedBox(height: 8),
+                                Text(
+                                    (_isSignUp
+                                            ? 'auth.signup_subtitle'
+                                            : 'auth.subtitle')
+                                        .tr(),
+                                    style: TextStyle(
+                                        color: AppTheme.ink,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600)),
+                                const SizedBox(height: 26),
+                                Form(
+                                    key: _formKey,
+                                    child: Column(children: [
+                                      if (_isSignUp) ...[
+                                        TextFormField(
+                                          controller: _fullName,
+                                          textCapitalization:
+                                              TextCapitalization.words,
+                                          autofillHints: const [
+                                            AutofillHints.name
+                                          ],
+                                          decoration: InputDecoration(
+                                              labelText: 'auth.full_name'.tr(),
+                                              prefixIcon: const Icon(
+                                                  Icons.person_outline)),
+                                          validator: (value) => value == null ||
+                                                  value.trim().isEmpty
+                                              ? 'auth.name_required'.tr()
+                                              : null,
+                                        ),
+                                        const SizedBox(height: 14),
+                                      ],
+                                      TextFormField(
+                                          controller: _email,
+                                          keyboardType:
+                                              TextInputType.emailAddress,
+                                          autofillHints: const [
+                                            AutofillHints.email
+                                          ],
+                                          decoration: InputDecoration(
+                                              labelText: 'auth.email'.tr(),
+                                              prefixIcon: const Icon(Icons
+                                                  .alternate_email_rounded)),
+                                          validator: (v) =>
+                                              v == null || !v.contains('@')
+                                                  ? 'auth.invalid_email'.tr()
+                                                  : null),
+                                      const SizedBox(height: 14),
+                                      TextFormField(
+                                          controller: _password,
+                                          obscureText: !_showPassword,
+                                          autofillHints: _isSignUp
+                                              ? const [
+                                                  AutofillHints.newPassword
+                                                ]
+                                              : const [AutofillHints.password],
+                                          decoration: InputDecoration(
+                                              labelText: 'auth.password'.tr(),
+                                              prefixIcon: const Icon(
+                                                  Icons.lock_outline_rounded),
+                                              suffixIcon: IconButton(
+                                                  onPressed: () => setState(
+                                                      () => _showPassword =
+                                                          !_showPassword),
+                                                  icon: Icon(_showPassword
+                                                      ? Icons.visibility_off
+                                                      : Icons.visibility))),
+                                          validator: (v) =>
+                                              v == null || v.length < 6
+                                                  ? 'auth.short_password'.tr()
+                                                  : null,
+                                          onFieldSubmitted: (_) => _login()),
+                                      const SizedBox(height: 18),
                                       SizedBox(
                                           width: double.infinity,
-                                          child: OutlinedButton.icon(
-                                            onPressed: _busy
-                                                ? null
-                                                : () => _login(item.$2),
-                                            icon: Icon(switch (item.$3) {
-                                              'Farmer' =>
-                                                Icons.agriculture_rounded,
-                                              'Expert' => Icons
-                                                  .health_and_safety_outlined,
-                                              _ => Icons
-                                                  .admin_panel_settings_outlined
-                                            }),
-                                            label: Text(
-                                                '${item.$1.tr()}  ·  ${item.$2}',
-                                                overflow:
-                                                    TextOverflow.ellipsis),
+                                          height: 54,
+                                          child: FilledButton.icon(
+                                            onPressed:
+                                                _busy ? null : () => _login(),
+                                            icon: _busy
+                                                ? const SizedBox(
+                                                    width: 18,
+                                                    height: 18,
+                                                    child:
+                                                        CircularProgressIndicator(
+                                                            strokeWidth: 2,
+                                                            color:
+                                                                Colors.white))
+                                                : const Icon(
+                                                    Icons.login_rounded),
+                                            label: Text((_isSignUp
+                                                    ? 'auth.create_account'
+                                                    : 'auth.sign_in')
+                                                .tr()),
                                           )),
-                                    ],
-                                    const SizedBox(height: 4),
-                                    Text('auth.demo_password'.tr(),
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .labelSmall
-                                            ?.copyWith(color: Colors.blueGrey)),
-                                  ]))),
-                    ],
-                    const SizedBox(height: 18),
-                    Center(
-                        child: TextButton.icon(
-                            onPressed: () => context.go('/welcome'),
-                            icon: const Icon(Icons.arrow_back_rounded),
-                            label: Text('common.back'.tr()))),
-                  ])),
+                                    ])),
+                                const SizedBox(height: 8),
+                                Center(
+                                    child: TextButton(
+                                        style: TextButton.styleFrom(
+                                            foregroundColor: AppTheme.forest,
+                                            textStyle: const TextStyle(
+                                                fontWeight: FontWeight.w700)),
+                                        onPressed: _busy
+                                            ? null
+                                            : () => setState(
+                                                () => _isSignUp = !_isSignUp),
+                                        child: Text((_isSignUp
+                                                ? 'auth.have_account'
+                                                : 'auth.need_account')
+                                            .tr()))),
+                                if (!_isSignUp &&
+                                    (kDebugMode || AppConfig.demoMode) &&
+                                    AppConfig.demoPassword.isNotEmpty) ...[
+                                  const SizedBox(height: 28),
+                                  Row(children: [
+                                    Expanded(
+                                        child: Divider(
+                                            color: Colors.grey.shade300)),
+                                    Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 12),
+                                        child: Text('auth.demo_prompt'.tr(),
+                                            style: TextStyle(
+                                                color: AppTheme.ink,
+                                                fontWeight: FontWeight.w700))),
+                                    Expanded(
+                                        child: Divider(
+                                            color: Colors.grey.shade300))
+                                  ]),
+                                  const SizedBox(height: 12),
+                                  Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(children: [
+                                          const Icon(Icons.science_outlined,
+                                              color: AppTheme.darkForest),
+                                          const SizedBox(width: 8),
+                                          Text('auth.demo_title'.tr(),
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .titleMedium
+                                                  ?.copyWith(
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      color: AppTheme.ink,
+                                                      letterSpacing: .15))
+                                        ]),
+                                        const SizedBox(height: 4),
+                                        Text('auth.demo_help'.tr(),
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.copyWith(
+                                                    color: AppTheme.ink,
+                                                    fontWeight:
+                                                        FontWeight.w600)),
+                                        const SizedBox(height: 12),
+                                        // A public reviewer build may use the production
+                                        // backend. Never expose a shared full-access admin
+                                        // account there; keep it available for local debug only.
+                                        for (final item in (kDebugMode
+                                            ? _demos
+                                            : _demos.where((demo) =>
+                                                demo.$3 != 'Admin'))) ...[
+                                          SizedBox(
+                                              width: double.infinity,
+                                              child: OutlinedButton.icon(
+                                                style: OutlinedButton.styleFrom(
+                                                  backgroundColor: Colors.white,
+                                                  foregroundColor:
+                                                      AppTheme.darkForest,
+                                                ),
+                                                onPressed: _busy
+                                                    ? null
+                                                    : () => _login(item.$2),
+                                                icon: Icon(switch (item.$3) {
+                                                  'Farmer' =>
+                                                    Icons.agriculture_rounded,
+                                                  'Expert' => Icons
+                                                      .health_and_safety_outlined,
+                                                  _ => Icons
+                                                      .admin_panel_settings_outlined
+                                                }),
+                                                label: Text(
+                                                    '${item.$1.tr()}  ·  ${item.$2}',
+                                                    overflow:
+                                                        TextOverflow.ellipsis),
+                                              )),
+                                        ],
+                                        const SizedBox(height: 4),
+                                        Text('auth.demo_password'.tr(),
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelSmall
+                                                ?.copyWith(
+                                                    color: AppTheme.ink,
+                                                    fontWeight:
+                                                        FontWeight.w600)),
+                                      ]),
+                                ],
+                                const SizedBox(height: 18),
+                                Center(
+                                    child: TextButton.icon(
+                                        style: TextButton.styleFrom(
+                                            foregroundColor: AppTheme.forest,
+                                            textStyle: const TextStyle(
+                                                fontWeight: FontWeight.w700)),
+                                        onPressed: () => context.go('/welcome'),
+                                        icon: const Icon(
+                                            Icons.arrow_back_rounded),
+                                        label: Text('common.back'.tr()))),
+                              ]))))),
         )))),
       );
 }

@@ -120,7 +120,7 @@ class _ExpertReviewDetailScreenState
         appBar: ScreenAppBar(
           title: Text('expert.review_title'.tr()),
           actions: [
-            AppBarLocaleActions(speechText: 'expert.review_title'.tr())
+            AppBarLocaleActions(speechText: 'read_aloud.expert_review'.tr())
           ],
         ),
         body: _loading

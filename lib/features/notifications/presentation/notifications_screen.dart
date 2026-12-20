@@ -109,7 +109,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         appBar: ScreenAppBar(
           title: Text('notifications.title'.tr()),
           actions: [
-            AppBarLocaleActions(speechText: 'notifications.title'.tr()),
+            AppBarLocaleActions(speechText: 'read_aloud.notifications'.tr()),
             IconButton(
               tooltip: 'notifications.mark_all'.tr(),
               onPressed: _items.any((item) => !item.read) ? _markAll : null,

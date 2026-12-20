@@ -4,6 +4,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_bar_locale_actions.dart';
 import '../../weather_water/data/weather_repository.dart';
 import '../data/farm_repository.dart';
@@ -12,52 +13,59 @@ class MyFarmScreen extends ConsumerWidget {
   const MyFarmScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-        appBar: ScreenAppBar(
-          title: Text('farm.title'.tr()),
-          actions: [
-            AppBarLocaleActions(
-                speechText: '${'farm.title'.tr()}. ${'farm.empty'.tr()}')
-          ],
-        ),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => _addFarm(context, ref),
-          icon: const Icon(Icons.add),
-          label: Text('farm.add'.tr(),
-              style: const TextStyle(fontWeight: FontWeight.w800)),
-        ),
-        body: ref.watch(myFarmsProvider).when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('farm.load_error'.tr()),
-                TextButton(
-                    onPressed: () => ref.invalidate(myFarmsProvider),
-                    child: Text('common.retry'.tr()))
-              ])),
-              data: (farms) => farms.isEmpty
-                  ? Center(
-                      child: Padding(
-                          padding: const EdgeInsets.all(28),
-                          child:
-                              Column(mainAxisSize: MainAxisSize.min, children: [
-                            const Icon(Icons.agriculture_outlined, size: 58),
-                            const SizedBox(height: 12),
-                            Text('farm.empty'.tr(),
-                                textAlign: TextAlign.center),
-                            const SizedBox(height: 12),
-                            FilledButton.icon(
-                                onPressed: () => _addFarm(context, ref),
-                                icon: const Icon(Icons.add),
-                                label: Text('farm.add'.tr()))
-                          ])))
-                  : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
-                      itemCount: farms.length,
-                      itemBuilder: (context, i) => _FarmCard(farm: farms[i]),
-                    ),
-            ),
-      );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final farmsState = ref.watch(myFarmsProvider);
+    final farmCount = farmsState.valueOrNull?.length ?? 0;
+    final summary = farmCount == 0
+        ? 'read_aloud.my_farm_empty'.tr()
+        : 'read_aloud.my_farm_count'.tr(args: ['$farmCount']);
+    return Scaffold(
+      appBar: ScreenAppBar(
+        title: Text('farm.title'.tr()),
+        actions: [AppBarLocaleActions(speechText: summary)],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _addFarm(context, ref),
+        icon: const Icon(Icons.add),
+        label: Text('farm.add'.tr(),
+            style: const TextStyle(fontWeight: FontWeight.w800)),
+      ),
+      body: farmsState.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('farm.load_error'.tr()),
+          TextButton(
+              onPressed: () => ref.invalidate(myFarmsProvider),
+              child: Text('common.retry'.tr()))
+        ])),
+        data: (farms) => farms.isEmpty
+            ? Center(
+                child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.agriculture_outlined, size: 58),
+                      const SizedBox(height: 12),
+                      Text('farm.empty'.tr(), textAlign: TextAlign.center),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                          onPressed: () => _addFarm(context, ref),
+                          icon: const Icon(Icons.add),
+                          label: Text('farm.add'.tr()))
+                    ])))
+            : Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                    itemCount: farms.length,
+                    itemBuilder: (context, i) => _FarmCard(farm: farms[i]),
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
 }
 
 class _FarmCard extends ConsumerWidget {
@@ -73,47 +81,117 @@ class _FarmCard extends ConsumerWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: Color(0xFF9EADA6), width: 1.2)),
+          borderRadius: BorderRadius.circular(24),
+          side: const BorderSide(color: Color(0xFFDCE8DE), width: 1)),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(13),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.landscape_outlined),
-            const SizedBox(width: 10),
+            ClipOval(
+              child: SizedBox(
+                width: 54,
+                height: 54,
+                child: Image.asset(
+                  'assets/backgrounds/leafsight_fields.jpg',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.center,
+                  semanticLabel: 'farm.landscape'.tr(),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
             Expanded(
-                child: Text('${farm['name']} · ${farm['district']}',
-                    style: Theme.of(context).textTheme.titleMedium)),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Text('${farm['name']} · ${farm['district']}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800, color: AppTheme.ink)),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${farm['tehsil']} · ${farm['area_acres']} ${'farm.acres'.tr()} · ${'farm.soil_${farm['soil_type']}'.tr()}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: const Color(0xFF53635A),
+                        fontWeight: FontWeight.w600),
+                  ),
+                ])),
             IconButton(
                 tooltip: 'farm.delete'.tr(),
                 onPressed: () => _deleteFarm(context, ref),
                 icon: const Icon(Icons.delete_outline))
           ]),
-          Text(
-              '${farm['tehsil']} · ${farm['area_acres']} ${'farm.acres'.tr()} · ${'farm.soil_${farm['soil_type']}'.tr()}'),
-          const SizedBox(height: 12),
+          const SizedBox(height: 13),
           if (crops.isEmpty)
-            Text('farm.no_crops'.tr())
+            Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+                decoration: BoxDecoration(
+                    color: const Color(0xFFF6F9F5),
+                    borderRadius: BorderRadius.circular(16)),
+                child: Text('farm.no_crops'.tr(),
+                    style: const TextStyle(color: AppTheme.ink)))
           else
             ...crops.map((crop) => Container(
-                  margin: const EdgeInsets.only(bottom: 8),
+                  margin: const EdgeInsets.only(bottom: 7),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF5F8F4),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFD2DED5)),
+                    color: const Color(0xFFFAFBF8),
+                    borderRadius: BorderRadius.circular(17),
+                    border: Border.all(color: const Color(0xFFE4EBE4)),
                   ),
-                  child: ListTile(
-                    leading: const Icon(Icons.grass_rounded),
-                    title: Text(
-                        '${'crops.${crop['crop_type']}'.tr()}${(crop['variety'] as String? ?? '').isEmpty ? '' : ' · ${crop['variety']}'}',
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text(
-                        '${'farm.stage_${crop['growth_stage']}'.tr()} · ${DateFormat.yMMMd(context.locale.languageCode).format(DateTime.parse(crop['sowing_date'] as String))}'),
-                  ),
+                  child: Row(children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEAF3E5),
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: Icon(_cropIcon(crop['crop_type'] as String? ?? ''),
+                          color: AppTheme.forest, size: 23),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${'crops.${crop['crop_type']}'.tr()}${(crop['variety'] as String? ?? '').isEmpty ? '' : ' · ${crop['variety']}'}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                color: AppTheme.ink,
+                                fontWeight: FontWeight.w800),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${'farm.stage_${crop['growth_stage']}'.tr()} · ${DateFormat.yMMMd(context.locale.languageCode).format(DateTime.parse(crop['sowing_date'] as String))}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(color: const Color(0xFF53635A)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ]),
                 )),
           Align(
               alignment: AlignmentDirectional.centerEnd,
               child: FilledButton.tonalIcon(
+                  style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFE4F2DE),
+                      foregroundColor: AppTheme.darkForest,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 17, vertical: 10)),
                   onPressed: () => _addCrop(context, ref, farm['id'] as String),
                   icon: const Icon(Icons.add),
                   label: Text('farm.add_crop'.tr(),
@@ -149,6 +227,15 @@ class _FarmCard extends ConsumerWidget {
     }
   }
 }
+
+IconData _cropIcon(String crop) => switch (crop) {
+      'cotton' => Icons.spa_rounded,
+      'wheat' || 'maize' => Icons.grass_rounded,
+      'rice' => Icons.water_drop_rounded,
+      'potato' => Icons.eco_rounded,
+      'sugarcane' => Icons.agriculture_rounded,
+      _ => Icons.grass_rounded,
+    };
 
 Future<void> _addFarm(BuildContext context, WidgetRef ref) async {
   final formKey = GlobalKey<FormState>();

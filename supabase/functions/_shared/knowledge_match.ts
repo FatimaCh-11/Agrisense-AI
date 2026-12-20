@@ -3,7 +3,7 @@ export type KnowledgeEntry = {
   name_en: string;
   name_ur: string;
   symptoms: string;
-  [key: string]: string;
+  [key: string]: unknown;
 };
 
 const aliases: Record<string, string> = {

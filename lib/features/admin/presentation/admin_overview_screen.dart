@@ -81,7 +81,14 @@ class _AdminOverviewScreenState extends ConsumerState<AdminOverviewScreen> {
     if (_failed && _data == null) {
       return Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text('admin.report_error'.tr()),
+        Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Card(
+                child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Text('admin.report_error'.tr(),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontWeight: FontWeight.w700))))),
         const SizedBox(height: 12),
         FilledButton.icon(
             onPressed: _load,
@@ -115,8 +122,13 @@ class _AdminOverviewScreenState extends ConsumerState<AdminOverviewScreen> {
               ]),
           if (_failed) ...[
             const SizedBox(height: 8),
-            Text('admin.report_error'.tr(),
-                style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Card(
+                child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text('admin.report_error'.tr(),
+                        style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                            fontWeight: FontWeight.w700)))),
           ],
           const SizedBox(height: 14),
           _kpis(data),

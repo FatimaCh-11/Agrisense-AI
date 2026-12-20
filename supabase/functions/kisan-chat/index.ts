@@ -26,8 +26,82 @@ function blockedPattern(text: string): string | null {
 
 const greetings = /^(hi|hello|hey|salam|assalam(?:u|o)?\s*alaikum|السلام علیکم|وعلیکم السلام)[!.\s]*$/i;
 const helpQuestion = /^(what can you do|how can you help|آپ کیا کر سکتے ہیں|آپ کیسے مدد کر سکتے ہیں)[?!.\s]*$/i;
-const agricultureTerms = /\b(crop|farm|field|plant|leaf|leaves|disease|pest|insect|fungus|fungal|rust|blight|wilt|seed|soil|fertili[sz]er|water|irrigat\w*|spray|weather|rain|heat|price|mandi|yield|harvest|profit|wheat|cotton|maize|corn|rice|potato|sugarcane|fasal|khet|zameen|pani|abpashi|khaad|dawai|spray|patta|pattay|keera|bemari|gandum|kapas|makai|chawal|aloo|ganna|paidaawar|munafa|barish|mausam)\b|(?:فصل|کھیت|زمین|پانی|آبپاشی|کھاد|دوا|پتا|پتہ|کیڑا|بیماری|گندم|کپاس|مکئی|چاول|آلو|گنا|پیداوار|منافع|بارش|موسم)/i;
+const agricultureTerms = /\b(crop|farm|field|plant|leaf|leaves|disease|pest|insect|fungus|fungal|rust|blight|wilt|seed|soil|fertili[sz]er|water|irrigat\w*|spray|weather|rain|heat|price|mandi|moundi|mundi|mandee|mandy|yield|harvest|profit|wheat|cotton|maize|corn|rice|potato|sugarcane|fasal|khet|zameen|pani|abpashi|khaad|dawai|spray|patta|pattay|keera|bemari|gandum|kapas|makai|chawal|aloo|ganna|paidaawar|munafa|barish|mausam)\b|(?:فصل|کھیت|زمین|پانی|آبپاشی|کھاد|دوا|پتا|پتہ|کیڑا|بیماری|گندم|کپاس|مکئی|چاول|آلو|گنا|پیداوار|منافع|بارش|موسم|منڈی|قیمت)/i;
+const mandiPriceIntent = /\b(mandi|moundi|mundi|mandee|mandy)\b|(?:\bmarket\b.{0,30}\b(price|rate)s?\b)|(?:\b(price|rate)s?\b.{0,30}\b(market|today|crop)\b)|(?:\bwhat(?:'s| is| are)\b.{0,30}\b(price|rate)s?\b)|(?:منڈی|نرخ|قیمت)/i;
 const diseaseTerms = /\b(disease|pest|whitefly|insecticide|pesticide|treatment|cure|symptom|symptoms|infection|fungus|fungal|rust|blight|wilt|rot|blast|leaf|leaves|yellow|spot|spots|medicine|dawai|bemari|keera|ilaj|dhabba|peela|zang|patta|pattay)\b|(?:بیماری|کیڑا|علاج|دوا|علامت|دھبہ|پیلا|زرد|زنگ|جھلساؤ|سڑن|پتا|پتہ)/i;
+
+const cropTerms: Array<[string, RegExp]> = [
+  ["wheat", /\b(wheat|gandum)\b|گندم/i],
+  ["cotton", /\b(cotton|kapas)\b|کپاس/i],
+  ["maize", /\b(maize|corn|makai)\b|مکئی/i],
+  ["rice", /\b(rice|chawal)\b|چاول/i],
+  ["potato", /\b(potato|aloo)\b|آلو/i],
+  ["sugarcane", /\b(sugar\s*cane|ganna)\b|گنا/i],
+];
+
+const marketTerms: Array<[string, RegExp]> = [
+  ["Sahiwal", /\bsahiwal\b|ساہیوال/i],
+  ["Okara", /\bokara\b|اوکاڑہ/i],
+  ["Pakpattan", /\bpakpattan\b|پاکپتن/i],
+  ["Multan", /\bmultan\b|ملتان/i],
+  ["Chishtian", /\b(chishtian|chistian|bahawalnagar)\b|چشتیاں|بہاولنگر/i],
+];
+
+function detectCrop(text: string): string | null {
+  return cropTerms.find(([, pattern]) => pattern.test(text))?.[0] ?? null;
+}
+
+function detectMarket(text: string): string | null {
+  return marketTerms.find(([, pattern]) => pattern.test(text))?.[0] ?? null;
+}
+
+function mandiPrompt(language: string, kind: "crop" | "market"): string {
+  if (language === "ur") {
+    return kind === "crop"
+      ? "آپ کس فصل کی منڈی قیمت چاہتے ہیں؟ گندم، کپاس، مکئی، چاول، آلو یا گنا؟"
+      : "آپ کس منڈی کے نرخ چاہتے ہیں؟ ساہیوال، اوکاڑہ، پاکپتن، ملتان یا چشتیاں؟";
+  }
+  if (language === "roman") {
+    return kind === "crop"
+      ? "Aap kis fasal ki mandi qeemat chahte hain: gandum, kapas, makai, chawal, aloo ya ganna?"
+      : "Kis mandi ke rates chahiye: Sahiwal, Okara, Pakpattan, Multan, ya Chishtian?";
+  }
+  return kind === "crop"
+    ? "Which crop’s mandi price do you need: wheat, cotton, maize, rice, potato, or sugarcane?"
+    : "Which market should I check: Sahiwal, Okara, Pakpattan, Multan, or Chishtian?";
+}
+
+function mandiUnavailable(language: string, crop: string, market: string): string {
+  if (language === "ur") return `${market} میں ${crop} کی کوئی تازہ قیمت لائیو فیڈ میں نہیں ملی۔ میرے پاس تصدیق شدہ نرخ موجود نہیں۔`;
+  if (language === "roman") return `${market} mein ${crop} ka taza rate live feed mein nahin mila. Mere paas tasdeeq shuda rate nahin hai.`;
+  return `The live feed has no current ${crop} price observation for ${market}. I don't have a verified rate to report.`;
+}
+
+function mandiFetchFailed(language: string): string {
+  if (language === "ur") return "اس وقت لائیو منڈی نرخ نہیں مل سکے۔ براہ کرم کچھ دیر بعد دوبارہ کوشش کریں۔";
+  if (language === "roman") return "Is waqt live mandi rates hasil nahin ho sake. Thori dair baad dobara koshish karein.";
+  return "I couldn't fetch live mandi rates right now. Please try again shortly.";
+}
+
+function marketRowMatches(row: Record<string, unknown>, market: string): boolean {
+  const name = String(row.mandi_name ?? "").toLowerCase();
+  const district = String(row.district ?? "").toLowerCase();
+  if (market === "Chishtian") return name.includes("chishtian") || name.includes("chistian") || district.includes("bahawalnagar");
+  return name.includes(market.toLowerCase()) || district.includes(market.toLowerCase());
+}
+
+async function liveMandiObservations(url: string, anon: string, jwt: string, crop: string): Promise<Record<string, unknown>[]> {
+  const response = await fetch(`${url.replace(/\/+$/, "")}/functions/v1/pakdatahub-prices`, {
+    method: "POST",
+    headers: { "Authorization": `Bearer ${jwt}`, "apikey": anon, "Content-Type": "application/json" },
+    body: JSON.stringify({ crop }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!response.ok) throw new Error(`Market feed returned ${response.status}`);
+  const payload = await response.json();
+  if (!Array.isArray(payload?.rows)) throw new Error("Market feed returned an invalid response");
+  return payload.rows.filter((row: unknown): row is Record<string, unknown> => row !== null && typeof row === "object");
+}
 
 function sseResponse(stream: ReadableStream<Uint8Array>): Response {
   return new Response(stream, { headers: { ...corsHeaders, "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "Connection": "keep-alive", "X-Accel-Buffering": "no" } });
@@ -96,10 +170,23 @@ async function contextFor(service: ReturnType<typeof createClient>, userId: stri
 
 async function matchingKb(service: ReturnType<typeof createClient>, question: string) {
   const { data, error } = await service.from("diseases_kb")
-    .select("crop_type,name_en,name_ur,symptoms,causes,organic_treatment,chemical_treatment,prevention,source_reference")
-    .eq("is_sample_data", false).eq("is_verified", true).limit(500);
+    .select("crop_type,name_en,name_ur,pathogen_scientific_name,spreading_nature,symptoms,causes,organic_treatment,chemical_treatment,prevention,source_reference,source_name,source_verified,is_verified,agronomist_review_status,treatment_approved_by")
+    .eq("is_sample_data", false).neq("agronomist_review_status", "rejected")
+    .or("source_verified.eq.true,is_verified.eq.true").limit(500);
   if (error) return [];
-  return matchKnowledge(data ?? [], question);
+  // Source-verified facts can inform disease identification; recommendation
+  // fields are exposed to the model only after an agronomist has approved them.
+  const safeRows = (data ?? []).map((row: Record<string, unknown>) => {
+    const approved = row.is_verified === true && row.agronomist_review_status === "approved" && !!row.treatment_approved_by;
+    return {
+      ...row,
+      organic_treatment: approved ? row.organic_treatment : "",
+      chemical_treatment: approved ? row.chemical_treatment : "",
+      prevention: approved ? row.prevention : "",
+      treatment_approved: approved,
+    };
+  });
+  return matchKnowledge(safeRows as Parameters<typeof matchKnowledge>[0], question);
 }
 
 Deno.serve(async (request) => {
@@ -110,24 +197,64 @@ Deno.serve(async (request) => {
     if (!jwt) return jsonResponse({ error: "Sign in to chat." }, 401);
     const url = requiredSecret("SUPABASE_URL"), anon = requiredSecret("SUPABASE_ANON_KEY"), serviceKey = requiredSecret("SUPABASE_SERVICE_ROLE_KEY");
     const caller = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: auth } = await caller.auth.getUser(jwt);
-    if (!auth.user) return jsonResponse({ error: "Your session has expired." }, 401);
+    const { data: auth, error: authError } = await caller.auth.getUser(jwt);
+    if (authError || !auth.user) return jsonResponse({ code: "not_logged_in", error: "Your session has expired. Sign in again." }, 401);
+    // Read the caller's own profile with their JWT so the profiles_read RLS policy
+    // is exercised directly; do not make role authorization depend on service-key access.
+    const userClient = createClient(url, anon, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${jwt}` } },
+    });
+    const { data: profile, error: profileError } = await userClient
+      .from("profiles").select("role,preferred_language").eq("id", auth.user.id).maybeSingle();
+    if (profileError) {
+      console.error("kisan-chat profile lookup failed", { userId: auth.user.id, code: profileError.code, message: profileError.message });
+      return jsonResponse({ code: "profile_lookup_failed", error: "We could not verify your account role. Please retry." }, 500);
+    }
+    if (!profile) return jsonResponse({ code: "profile_missing", error: "Your account profile is missing. Contact support to restore your Farmer profile." }, 403);
+    const role = String(profile.role ?? "").trim().toLowerCase();
+    if (role !== "farmer") return jsonResponse({ code: "wrong_role", role: role || null, error: `Kisan Assistant is for Farmer accounts. Current role: ${role || "not set"}.` }, 403);
     const service = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: profile } = await service.from("profiles").select("role,preferred_language").eq("id", auth.user.id).single();
-    if (profile?.role !== "farmer") return jsonResponse({ error: "Kisan Assistant is available to farmer accounts." }, 403);
     const parsed = requestSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return jsonResponse({ error: "Send a short message in Urdu or English." }, 400);
     const { data: allowed } = await service.rpc("consume_rate_limit", { p_user_id: auth.user.id, p_endpoint: "kisan-chat", p_limit: 20, p_window_seconds: 3600 });
     if (!allowed) return jsonResponse({ error: "You have reached 20 messages this hour. Please try again later." }, 429);
-    const { data: session } = await service.from("chat_sessions").select("id").eq("id", parsed.data.session_id).eq("user_id", auth.user.id).maybeSingle();
-    if (!session) return jsonResponse({ error: "Conversation not found." }, 404);
+    // User-owned rows must be accessed with the Farmer JWT: the deployed schema
+    // grants these tables to authenticated users, while the project's server key
+    // does not have direct SQL grants for them.
+    const { data: existingSession, error: sessionError } = await userClient
+      .from("chat_sessions")
+      .select("id")
+      .eq("id", parsed.data.session_id)
+      .eq("user_id", auth.user.id)
+      .maybeSingle();
+    if (sessionError) {
+      console.error("kisan-chat session lookup failed", { userId: auth.user.id, code: sessionError.code, message: sessionError.message });
+      return jsonResponse({ code: "conversation_lookup_failed", error: "We could not load this conversation. Please start a new one." }, 500);
+    }
+    // A stale client session (for example, after switching accounts or restoring
+    // an old tab) must never be used across owners. Create a fresh session for
+    // the authenticated farmer and continue the message there.
+    let session = existingSession;
+    if (!session) {
+      const { data: createdSession, error: createSessionError } = await userClient
+        .from("chat_sessions")
+        .insert({ user_id: auth.user.id })
+        .select("id")
+        .single();
+      if (createSessionError || !createdSession) {
+        console.error("kisan-chat could not create replacement session", { userId: auth.user.id, code: createSessionError?.code, message: createSessionError?.message });
+        return jsonResponse({ code: "conversation_create_failed", error: "We could not start a conversation. Please retry." }, 500);
+      }
+      session = createdSession;
+    }
     const question = parsed.data.message;
     const language = parsed.data.language || profile.preferred_language || "en";
     const replyLocale = replyLanguage(question, language);
     const injection = blockedPattern(question);
-    const { data: historyRows } = await service.from("chat_messages").select("role,content,flagged").eq("session_id", session.id).order("created_at", { ascending: false }).limit(6);
+    const { data: historyRows } = await userClient.from("chat_messages").select("role,content,flagged").eq("session_id", session.id).order("created_at", { ascending: false }).limit(6);
     const history: ChatMessage[] = (historyRows ?? []).reverse().filter((m: { role: string; flagged: boolean }) => (m.role === "user" || m.role === "assistant") && !m.flagged).map((m: { role: "user" | "assistant"; content: string }) => ({ role: m.role, content: m.content }));
-    await service.from("chat_messages").insert({ session_id: session.id, role: "user", content: question, language, flagged: injection !== null });
+    await userClient.from("chat_messages").insert({ session_id: session.id, role: "user", content: question, language, flagged: injection !== null });
 
     let answer: string | null = null;
     let sourceUsed = false;
@@ -141,9 +268,9 @@ Deno.serve(async (request) => {
       blockReason = "off_topic";
       answer = fallback(replyLocale, "off_topic");
     } else {
-      context = await contextFor(service, auth.user.id);
+      context = await contextFor(userClient, auth.user.id);
       if (diseaseTerms.test(question)) {
-        kb = await matchingKb(service, question);
+        kb = await matchingKb(userClient, question);
         if (kb.length === 0) {
           blockReason = "uncertain";
           answer = fallback(replyLocale, "uncertain");
@@ -151,11 +278,55 @@ Deno.serve(async (request) => {
       }
       if (helpQuestion.test(question)) answer = language === "ur" ? "میں فصلوں، بیماریوں کی علامات، موسم، آبپاشی اور منڈی کے نرخ کے بارے میں رہنمائی دے سکتا ہوں۔ آپ اپنی فصل کا نام اور سوال بتائیں۔" : "I can help with crop health, weather, irrigation, and mandi prices. Tell me the crop and what you would like to know.";
       if (greetings.test(question)) answer = language === "ur" ? "وعلیکم السلام! اپنی فصل، کھیت، موسم یا منڈی کے بارے میں پوچھیں۔" : "Hello! Ask me about your crops, field conditions, weather, or mandi prices.";
+      if (mandiPriceIntent.test(question)) {
+        const crop = detectCrop(question);
+        if (!crop) {
+          answer = mandiPrompt(replyLocale, "crop");
+        } else {
+          let market = detectMarket(question);
+          if (!market) {
+            const { data: farms } = await userClient.from("farms")
+              .select("district")
+              .eq("owner_id", auth.user.id)
+              .eq("is_sample_data", false)
+              .limit(3);
+            market = detectMarket((farms ?? []).map((farm: { district: string }) => farm.district).join(" "));
+          }
+          if (!market) {
+            answer = mandiPrompt(replyLocale, "market");
+          } else {
+            try {
+              const observations = await liveMandiObservations(url, anon, jwt, crop);
+              const latest = observations
+                .filter((row) => row.crop_type === crop && row.is_sample_data !== true && marketRowMatches(row, market!))
+                .filter((row) => typeof row.price_per_maund_pkr === "number" && Number.isFinite(row.price_per_maund_pkr) && (row.price_per_maund_pkr as number) > 0 && typeof row.date === "string")
+                .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+              if (!latest) {
+                answer = mandiUnavailable(replyLocale, crop, market);
+              } else {
+                const amount = (latest.price_per_maund_pkr as number).toLocaleString("en-PK", { maximumFractionDigits: 0 });
+                const source = String(latest.source ?? "PakDataHub live feed");
+                const delayed = latest.is_delayed === true;
+                if (replyLocale === "ur") {
+                  answer = `${market} میں ${crop} کا رپورٹ شدہ نرخ ${amount} پاکستانی روپے فی من (40 کلو) ہے۔ تاریخ: ${latest.date}۔ ماخذ: ${source}.${delayed ? " یہ تاخیر سے موصول ہونے والا نرخ ہے۔" : ""}`;
+                } else if (replyLocale === "roman") {
+                  answer = `${market} mein ${crop} ka report shuda rate PKR ${amount} per maund (40 kg) hai. Tareekh: ${latest.date}. Source: ${source}.${delayed ? " Yeh delayed rate hai." : ""}`;
+                } else {
+                  answer = `Reported ${crop} price in ${market}: PKR ${amount} per maund (40 kg), observed ${latest.date}. Source: ${source}.${delayed ? " This observation is delayed." : ""}`;
+                }
+              }
+            } catch (error) {
+              console.error("kisan-chat live mandi lookup failed", { crop, market, message: error instanceof Error ? error.message : "unknown error" });
+              answer = mandiFetchFailed(replyLocale);
+            }
+          }
+        }
+      }
     }
 
     if (answer !== null) {
-      await service.from("chat_messages").insert({ session_id: session.id, role: "assistant", content: answer, language, flagged: false, source_used: sourceUsed });
-      await service.from("chat_sessions").update({ title: question.slice(0, 80), updated_at: new Date().toISOString() }).eq("id", session.id);
+      await userClient.from("chat_messages").insert({ session_id: session.id, role: "assistant", content: answer, language, flagged: false, source_used: sourceUsed });
+      await userClient.from("chat_sessions").update({ title: question.slice(0, 80), updated_at: new Date().toISOString() }).eq("id", session.id);
       return oneShot(answer, sourceUsed, blockReason !== null);
     }
 
@@ -209,8 +380,8 @@ Deno.serve(async (request) => {
             controller.close();
             return;
           }
-          await service.from("chat_messages").insert({ session_id: session.id, role: "assistant", content: fullAnswer, language, flagged: false, source_used: sourceUsed });
-          await service.from("chat_sessions").update({ title: question.slice(0, 80), updated_at: new Date().toISOString() }).eq("id", session.id);
+          await userClient.from("chat_messages").insert({ session_id: session.id, role: "assistant", content: fullAnswer, language, flagged: false, source_used: sourceUsed });
+          await userClient.from("chat_sessions").update({ title: question.slice(0, 80), updated_at: new Date().toISOString() }).eq("id", session.id);
           await service.from("audit_logs").insert({ actor_id: auth.user.id, action: "chat.message_sent", entity: "chat_sessions", entity_id: session.id, metadata: { prompt_version: KISAN_CHAT_PROMPT_VERSION, model_version: chatModel, source_used: sourceUsed, used_knowledge_base: sourceUsed, blocked: false } });
           emit(controller, { type: "done" });
           controller.close();

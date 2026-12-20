@@ -5,8 +5,17 @@ abstract final class AppTheme {
   static const forest = Color(0xFF1E6548);
   static const darkForest = Color(0xFF164B36);
   static const wheat = Color(0xFFE9B95E);
-  static const ink = Color(0xFF183129);
-  static const mist = Color(0xFFF5F2E9);
+  // Neutral near-black keeps body copy consistent across white cards.
+  // Forest green remains the accent for links, icons, and actions.
+  static const ink = Color(0xFF202522);
+
+  /// Use for standalone text drawn directly over the photo wallpaper.
+  /// Dark edge shadows keep white lettering legible over dark foliage and
+  /// bright paths without changing or covering the wallpaper.
+  static const wallpaperTextHalo = <Shadow>[
+    Shadow(color: Color(0xD9000000), blurRadius: 4, offset: Offset(0, 1)),
+    Shadow(color: Color(0x99000000), blurRadius: 1, offset: Offset.zero),
+  ];
 
   static ThemeData light({bool urdu = false}) {
     final scheme =
@@ -25,7 +34,7 @@ abstract final class AppTheme {
               .apply(bodyColor: ink, displayColor: ink)
           : GoogleFonts.interTextTheme()
               .apply(bodyColor: ink, displayColor: ink),
-      scaffoldBackgroundColor: mist,
+      scaffoldBackgroundColor: Colors.transparent,
       appBarTheme: const AppBarTheme(
           backgroundColor: darkForest,
           foregroundColor: Colors.white,
@@ -33,10 +42,14 @@ abstract final class AppTheme {
           centerTitle: false),
       cardTheme: CardThemeData(
           color: Colors.white,
-          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          elevation: 2,
+          shadowColor: const Color(0x2410271B),
           margin: EdgeInsets.zero,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(24))),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: BorderSide(color: Color(0xFFE5ECE7), width: 1),
+          )),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,

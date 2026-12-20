@@ -15,7 +15,7 @@ values
     '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
     'farmer@agrisense.demo', extensions.crypt('AgriDemo2026!', extensions.gen_salt('bf')),
     now(), '{"provider":"email","providers":["email"]}',
-    '{"full_name":"Ayesha Malik","role":"farmer","district":"Sahiwal"}', now(), now()
+    '{"full_name":"M Nadeem","role":"farmer","district":"Sahiwal"}', now(), now()
   ),
   (
     '10000000-0000-4000-8000-000000000002',
@@ -60,7 +60,7 @@ on conflict (provider_id, provider) do nothing;
 
 -- Ignore untrusted signup metadata when assigning the database role.
 update public.profiles
-set full_name = 'Ayesha Malik', role = 'farmer', district = 'Sahiwal'
+set full_name = 'M Nadeem', role = 'farmer', district = 'Sahiwal'
 where id = '10000000-0000-4000-8000-000000000001';
 update public.profiles
 set full_name = 'Dr. Hamza Rafiq', role = 'expert', district = 'Sahiwal'

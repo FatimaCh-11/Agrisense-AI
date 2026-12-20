@@ -91,7 +91,20 @@ class _DiagnosisResultScreenState extends ConsumerState<DiagnosisResultScreen> {
         title: Text('crop_doctor.result'.tr(),
             style: const TextStyle(fontWeight: FontWeight.w800)),
         actions: [
-          AppBarLocaleActions(speechText: 'crop_doctor.result'.tr()),
+          AppBarLocaleActions(
+            speechText: 'read_aloud.diagnosis_result'.tr(args: [
+              ('crops.${result.cropType}').tr(),
+              prediction.name,
+              '${(result.confidence * 100).round()}',
+              _reviewPending
+                  ? 'crop_doctor.review_pending_warning'.tr()
+                  : result.confidenceBand == 'possible'
+                      ? 'crop_doctor.possible_warning'.tr()
+                      : result.confidenceBand == 'uncertain'
+                          ? 'crop_doctor.uncertain_warning'.tr()
+                          : result.reasoningSummary,
+            ]),
+          ),
         ],
       ),
       body: SafeArea(
@@ -157,6 +170,20 @@ class _DiagnosisResultScreenState extends ConsumerState<DiagnosisResultScreen> {
                         Text(prediction.pathogenScientificName,
                             style:
                                 const TextStyle(fontStyle: FontStyle.italic)),
+                      ],
+                      if (prediction.spreadingNature.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text('Spread in source: ${prediction.spreadingNature}',
+                            style: TextStyle(color: Colors.blueGrey.shade700)),
+                      ],
+                      if (prediction.sourceVerified) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          '${prediction.sourceName.isEmpty ? (context.locale.languageCode == 'ur' ? 'سرکاری ماخذ کی تصدیق' : 'Official source checked') : prediction.sourceName} · ${prediction.agronomistReviewStatus == 'approved' ? (context.locale.languageCode == 'ur' ? 'زرعی ماہر سے منظور شدہ' : 'agronomist reviewed') : (context.locale.languageCode == 'ur' ? 'زرعی ماہر کے جائزے کا منتظر' : 'awaiting agronomist review')}',
+                          style: const TextStyle(
+                              color: AppTheme.forest,
+                              fontWeight: FontWeight.w700),
+                        ),
                       ],
                       if (prediction.sourceReference.isNotEmpty) ...[
                         const SizedBox(height: 6),

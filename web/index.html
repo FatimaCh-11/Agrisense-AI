@@ -29,62 +29,16 @@
 
   <title>LeafSight · Every leaf, understood.</title>
   <link rel="manifest" href="manifest.json">
+  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
   <style id="splash-screen-style">
     html {
-      height: 100%
+      height: 100%;
     }
 
     body {
       margin: 0;
-      min-height: 100%;
-      background-color: #F5F2E9;
-          background-size: 100% 100%;
-    }
-
-    .center {
-      margin: 0;
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      -ms-transform: translate(-50%, -50%);
-      transform: translate(-50%, -50%);
-    }
-
-    .contain {
-      display:block;
-      width:100%; height:100%;
-      object-fit: contain;
-    }
-
-    .stretch {
-      display:block;
-      width:100%; height:100%;
-    }
-
-    .cover {
-      display:block;
-      width:100%; height:100%;
-      object-fit: cover;
-    }
-
-    .bottom {
-      position: absolute;
-      bottom: 0;
-      left: 50%;
-      -ms-transform: translate(-50%, 0);
-      transform: translate(-50%, 0);
-    }
-
-    .bottomLeft {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-    }
-
-    .bottomRight {
-      position: absolute;
-      bottom: 0;
-      right: 0;
+      min-height: 100vh;
+      background: #ffffff url("splash/img/light-background.png") center / cover no-repeat fixed;
     }
 
     #splash {
@@ -94,91 +48,64 @@
       display: grid;
       place-items: center;
       overflow: hidden;
-      background: #F5F2E9;
-    }
-
-    #splash::before,
-    #splash::after {
-      position: absolute;
-      content: "";
-      border-radius: 50%;
-      pointer-events: none;
+      background: url("splash/img/light-background.png") center / cover no-repeat;
     }
 
     #splash::before {
-      top: -112px;
-      left: -108px;
-      width: 220px;
-      height: 220px;
-      background: #E5EBDD;
-    }
-
-    #splash::after {
-      top: 112px;
-      right: -82px;
-      width: 176px;
-      height: 176px;
-      background: #FFF0D9;
-    }
-
-    .splash-accent {
       position: absolute;
-      top: 38px;
-      right: 42px;
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: #E9B95E;
+      inset: 0;
+      content: "";
+      background: linear-gradient(135deg, #10291c55, #10291c22 55%, #10291c66);
     }
 
-    .splash-stack {
+    .splash-card {
       z-index: 1;
       display: flex;
+      max-width: min(360px, calc(100vw - 48px));
       flex-direction: column;
       align-items: center;
-      padding: 24px;
-      transform: translateY(-20px);
+      padding: 30px 40px 24px;
+      border: 1px solid #ffffffd9;
+      border-radius: 30px;
+      background: #fffffff0;
+      box-shadow: 0 18px 55px #0d241955;
       text-align: center;
+      backdrop-filter: blur(10px);
     }
 
-    .splash-logo {
-      width: 76px;
-      height: 76px;
-      border-radius: 23px;
-      box-shadow: 0 8px 18px #1831291f;
-      object-fit: cover;
+    .splash-brand-mark {
+      display: block;
+      width: 82px;
+      height: 82px;
+      border-radius: 24px;
+      object-fit: contain;
+      box-shadow: 0 8px 18px #18312926;
     }
 
-    .splash-name {
-      margin-top: 8px;
+    .splash-title {
+      margin-top: 12px;
       color: #183129;
-      font: 700 27px/1.1 Georgia, "Times New Roman", serif;
+      font: 700 30px/1.15 Georgia, serif;
     }
 
     .splash-urdu {
-      margin-top: 7px;
+      margin-top: 6px;
       color: #183129;
-      font: 15px/1.55 "Noto Nastaliq Urdu", "Noto Naskh Arabic", serif;
-    }
-
-    .splash-tagline-urdu {
-      margin-top: 2px;
-      color: #547063;
-      font: 12px/1.55 "Noto Nastaliq Urdu", "Noto Naskh Arabic", serif;
+      font: 600 17px/1.8 sans-serif;
     }
 
     .splash-tagline {
       margin-top: 3px;
-      color: #85602E;
-      font: 600 10px/1.4 Arial, sans-serif;
-      letter-spacing: .35px;
+      color: #547063;
+      font: 500 13px/1.5 sans-serif;
+      letter-spacing: .15px;
     }
 
-    .splash-credit {
-      margin-top: 10px;
-      color: #A96A2D;
-      font: 700 9px/1.4 Arial, sans-serif;
-      letter-spacing: .4px;
+    .splash-subtitle {
+      margin-top: 5px;
+      color: #85602e;
+      font: 600 11px/1.4 sans-serif;
+      letter-spacing: .3px;
     }
   </style>
   <script id="splash-screen-script">
@@ -187,23 +114,33 @@
       document.getElementById("splash-branding")?.remove();
       document.body.style.background = "transparent";
     }
-    window.addEventListener('flutter-first-frame', removeSplashFromWeb);
+    // Never let a failed first-frame callback leave the HTML splash above the
+    // Flutter canvas indefinitely. Flutter normally removes it on first frame;
+    // this is a browser-only recovery path for slow or interrupted startup.
+    window.setTimeout(() => {
+      if (document.querySelector("flutter-view")) removeSplashFromWeb();
+    }, 10000);
   </script>
-  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
 </head>
 <body>
-  <div id="splash" role="status" aria-label="LeafSight">
-    <span class="splash-accent" aria-hidden="true"></span>
-    <div class="splash-stack">
-      <img class="splash-logo" src="assets/assets/branding/agrisense_brand.png" alt="">
-      <div class="splash-name">LeafSight</div>
+  <div id="splash">
+    <div class="splash-card">
+    <picture>
+      <source srcset="splash/img/light-1x.png 1x, splash/img/light-2x.png 2x, splash/img/light-3x.png 3x, splash/img/light-4x.png 4x" media="(prefers-color-scheme: light)">
+      <source srcset="splash/img/dark-1x.png 1x, splash/img/dark-2x.png 2x, splash/img/dark-3x.png 3x, splash/img/dark-4x.png 4x" media="(prefers-color-scheme: dark)">
+      <img class="splash-brand-mark" aria-hidden="true" src="splash/img/light-1x.png" alt="">
+    </picture>
+    <div id="splash-branding">
+      <div class="splash-title">LeafSight</div>
       <div class="splash-urdu" lang="ur" dir="rtl">لیف سائٹ</div>
-      <div class="splash-tagline-urdu" lang="ur" dir="rtl">ہر پتے کو سمجھیں</div>
       <div class="splash-tagline">Every leaf, understood.</div>
-      <div class="splash-credit">AgriSense AI</div>
+      <div class="splash-subtitle">AgriSense AI</div>
+    </div>
     </div>
   </div>
+
   <script src="flutter_bootstrap.js" async=""></script>
+
 
 
 </body></html>

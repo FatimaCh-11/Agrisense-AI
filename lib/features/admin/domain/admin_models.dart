@@ -171,11 +171,16 @@ class AdminDisease {
     required this.sourceReference,
     required this.sample,
     required this.verified,
+    this.sourceVerified = false,
+    this.sourceName = '',
+    this.spreadingNature = '',
+    this.agronomistReviewStatus = 'pending',
   });
   final String id, cropType, nameEn, nameUr, symptoms, causes;
   final String organicTreatment, chemicalTreatment, prevention, sourceReference;
   final Map<String, dynamic> favorableWeather, severityGuide;
-  final bool sample, verified;
+  final bool sample, verified, sourceVerified;
+  final String sourceName, spreadingNature, agronomistReviewStatus;
   factory AdminDisease.fromJson(Map<String, dynamic> json) => AdminDisease(
         id: json['id'] as String,
         cropType: json['crop_type'] as String,
@@ -193,5 +198,10 @@ class AdminDisease {
         sourceReference: json['source_reference'] as String,
         sample: json['is_sample_data'] as bool? ?? false,
         verified: json['is_verified'] as bool? ?? false,
+        sourceVerified: json['source_verified'] as bool? ?? false,
+        sourceName: json['source_name'] as String? ?? '',
+        spreadingNature: json['spreading_nature'] as String? ?? '',
+        agronomistReviewStatus:
+            json['agronomist_review_status'] as String? ?? 'pending',
       );
 }

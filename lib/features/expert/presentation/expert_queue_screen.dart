@@ -57,7 +57,7 @@ class _ExpertQueueScreenState extends ConsumerState<ExpertQueueScreen> {
         appBar: ScreenAppBar(
           title: Text('expert.queue_title'.tr()),
           actions: [
-            AppBarLocaleActions(speechText: 'expert.queue_title'.tr()),
+            AppBarLocaleActions(speechText: 'read_aloud.expert_queue'.tr()),
             IconButton(
                 onPressed: _load,
                 tooltip: 'common.retry'.tr(),
@@ -70,7 +70,12 @@ class _ExpertQueueScreenState extends ConsumerState<ExpertQueueScreen> {
             : _failed
                 ? Center(
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text('expert.queue_error'.tr()),
+                    Text('expert.queue_error'.tr(),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            shadows: AppTheme.wallpaperTextHalo)),
                     const SizedBox(height: 12),
                     FilledButton.icon(
                         onPressed: _load,
@@ -84,11 +89,17 @@ class _ExpertQueueScreenState extends ConsumerState<ExpertQueueScreen> {
                         child:
                             Column(mainAxisSize: MainAxisSize.min, children: [
                           const Icon(Icons.task_alt_rounded,
-                              size: 56, color: AppTheme.forest),
+                              size: 56, color: Colors.white),
                           const SizedBox(height: 14),
                           Text('expert.queue_empty'.tr(),
                               textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.titleMedium),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w700,
+                                      shadows: AppTheme.wallpaperTextHalo)),
                         ]),
                       ))
                     : RefreshIndicator(

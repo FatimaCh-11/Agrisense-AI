@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_bar_locale_actions.dart';
+import '../../../core/widgets/leafsight_brand_mark.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -48,20 +49,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               padding: const EdgeInsets.fromLTRB(24, 14, 24, 22),
               child: Column(children: [
                 const Row(children: [
-                  Icon(Icons.eco_rounded,
-                      color: AppTheme.forest, size: 30),
+                  LeafSightBrandMark(size: 30),
                   SizedBox(width: 8),
                   Text('LeafSight',
                       style: TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.w800,
-                          color: AppTheme.ink)),
+                          color: Colors.white,
+                          shadows: AppTheme.wallpaperTextHalo)),
                 ]),
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
                   child: AppBarLocaleActions(
                       speechText:
-                          '${_slides[_page].$2.tr()}. ${_slides[_page].$3.tr()}'),
+                          '${_slides[_page].$2.tr()}. ${_slides[_page].$3.tr()}',
+                      wallpaperStyle: true),
                 ),
                 const Spacer(),
                 Expanded(
@@ -90,14 +92,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                     fontSize: 28,
                                     height: 1.2,
                                     fontWeight: FontWeight.w800,
-                                    color: AppTheme.ink)),
+                                    color: Colors.white,
+                                    shadows: AppTheme.wallpaperTextHalo)),
                             const SizedBox(height: 14),
                             Text(item.$3.tr(),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                     fontSize: 16,
                                     height: 1.6,
-                                    color: Colors.blueGrey.shade700)),
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                    shadows: AppTheme.wallpaperTextHalo)),
                           ]);
                     },
                   ),
@@ -163,20 +168,20 @@ class _WebWelcomeScreen extends StatelessWidget {
                   sliver: SliverList(
                     delegate: SliverChildListDelegate([
                       const Row(children: [
-                        Icon(Icons.eco_rounded,
-                            color: AppTheme.forest, size: 30),
+                        LeafSightBrandMark(size: 30),
                         SizedBox(width: 9),
                         Text('LeafSight',
                             style: TextStyle(
                                 fontSize: 19,
                                 fontWeight: FontWeight.w800,
-                                color: AppTheme.ink)),
+                                color: Colors.white,
+                                shadows: AppTheme.wallpaperTextHalo)),
                       ]),
                       Align(
                         alignment: AlignmentDirectional.centerEnd,
                         child: AppBarLocaleActions(
-                            speechText:
-                                '${'welcome.subtitle'.tr()}. ${'welcome.problem_body'.tr()}'),
+                            speechText: 'read_aloud.welcome'.tr(),
+                            wallpaperStyle: true),
                       ),
                       const SizedBox(height: 58),
                       LayoutBuilder(builder: (context, constraints) {
@@ -200,20 +205,23 @@ class _WebWelcomeScreen extends StatelessWidget {
                                       fontSize: compact ? 36 : 52,
                                       height: 1.12,
                                       fontWeight: FontWeight.w800,
-                                      color: AppTheme.ink)),
+                                      color: Colors.white,
+                                      shadows: AppTheme.wallpaperTextHalo)),
                               const SizedBox(height: 16),
                               Text('welcome.subtitle'.tr(),
                                   style: TextStyle(
                                       fontSize: 17,
                                       height: 1.6,
-                                      color: Colors.blueGrey.shade700)),
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                      shadows: AppTheme.wallpaperTextHalo)),
                               const SizedBox(height: 25),
                               Wrap(spacing: 12, runSpacing: 12, children: [
                                 FilledButton.icon(
                                     onPressed: () => context.go('/login'),
                                     icon: const Icon(Icons.login_rounded),
                                     label: Text('welcome.get_started'.tr())),
-                                OutlinedButton.icon(
+                                FilledButton.icon(
                                     onPressed: () => context.go('/login'),
                                     icon: const Icon(Icons.science_outlined),
                                     label: Text('welcome.try_demo'.tr())),
@@ -268,19 +276,23 @@ class _WebWelcomeScreen extends StatelessWidget {
                           style: const TextStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.w800,
-                              color: AppTheme.ink)),
+                              color: Colors.white,
+                              shadows: AppTheme.wallpaperTextHalo)),
                       const SizedBox(height: 10),
                       Text('welcome.problem_body'.tr(),
                           style: TextStyle(
                               fontSize: 16,
                               height: 1.6,
-                              color: Colors.blueGrey.shade700)),
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                              shadows: AppTheme.wallpaperTextHalo)),
                       const SizedBox(height: 28),
                       Text('welcome.how_title'.tr(),
                           style: const TextStyle(
                               fontSize: 24,
                               fontWeight: FontWeight.w800,
-                              color: AppTheme.ink)),
+                              color: Colors.white,
+                              shadows: AppTheme.wallpaperTextHalo)),
                       const SizedBox(height: 16),
                       Wrap(spacing: 14, runSpacing: 14, children: [
                         _WelcomeStep(
@@ -301,7 +313,8 @@ class _WebWelcomeScreen extends StatelessWidget {
                           style: const TextStyle(
                               fontSize: 24,
                               fontWeight: FontWeight.w800,
-                              color: AppTheme.ink)),
+                              color: Colors.white,
+                              shadows: AppTheme.wallpaperTextHalo)),
                       const SizedBox(height: 16),
                       Wrap(spacing: 14, runSpacing: 14, children: [
                         _WelcomeFeature(
@@ -355,7 +368,10 @@ class _WebWelcomeScreen extends StatelessWidget {
                               style: Theme.of(context)
                                   .textTheme
                                   .labelMedium
-                                  ?.copyWith(color: Colors.blueGrey))),
+                                  ?.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600,
+                                      shadows: AppTheme.wallpaperTextHalo))),
                     ]),
                   ),
                 ),
@@ -448,4 +464,3 @@ class _WelcomeFeature extends StatelessWidget {
                 ]))));
   }
 }
-

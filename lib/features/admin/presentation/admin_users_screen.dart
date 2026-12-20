@@ -140,6 +140,12 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
             initialValue: _role,
             decoration: InputDecoration(
                 labelText: 'admin.filter_role'.tr(),
+                labelStyle: const TextStyle(
+                    color: AppTheme.ink, fontWeight: FontWeight.w700),
+                floatingLabelStyle: const TextStyle(
+                    color: AppTheme.forest, fontWeight: FontWeight.w800),
+                filled: true,
+                fillColor: Colors.white,
                 border: const OutlineInputBorder()),
             items: [
               DropdownMenuItem(
@@ -161,37 +167,40 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                       final user = _filtered[index];
                       final isSelf = user.id ==
                           Supabase.instance.client.auth.currentUser?.id;
-                      return Card(
-                          child: ListTile(
-                        leading: CircleAvatar(
-                            backgroundColor: const Color(0xFFE4F1E8),
-                            child: Icon(
-                                user.role == 'expert'
-                                    ? Icons.health_and_safety_outlined
-                                    : user.role == 'admin'
-                                        ? Icons.admin_panel_settings_outlined
-                                        : Icons.person_outline,
-                                color: AppTheme.forest)),
-                        title: Text(
-                            user.fullName.isEmpty
-                                ? 'admin.unnamed_user'.tr()
-                                : user.fullName,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Text(
-                            '${'demo.${user.role}'.tr()} · ${user.district}${user.phone == null ? '' : ' · ${user.phone}'}\n${DateFormat.yMMMd(context.locale.languageCode).format(user.createdAt)}',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis),
-                        isThreeLine: true,
-                        trailing: isSelf
-                            ? Chip(label: Text('admin.you'.tr()))
-                            : IconButton(
-                                tooltip: 'admin.change_role'.tr(),
-                                onPressed: () => _changeRole(user),
-                                icon:
-                                    const Icon(Icons.manage_accounts_outlined)),
-                        onTap: isSelf ? null : () => _changeRole(user),
-                      ));
+                      return Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Card(
+                              child: ListTile(
+                            leading: CircleAvatar(
+                                backgroundColor: const Color(0xFFE4F1E8),
+                                child: Icon(
+                                    user.role == 'expert'
+                                        ? Icons.health_and_safety_outlined
+                                        : user.role == 'admin'
+                                            ? Icons
+                                                .admin_panel_settings_outlined
+                                            : Icons.person_outline,
+                                    color: AppTheme.forest)),
+                            title: Text(
+                                user.fullName.isEmpty
+                                    ? 'admin.unnamed_user'.tr()
+                                    : user.fullName,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700)),
+                            subtitle: Text(
+                                '${'demo.${user.role}'.tr()} · ${user.district}${user.phone == null ? '' : ' · ${user.phone}'}\n${DateFormat.yMMMd(context.locale.languageCode).format(user.createdAt)}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis),
+                            isThreeLine: true,
+                            trailing: isSelf
+                                ? Chip(label: Text('admin.you'.tr()))
+                                : IconButton(
+                                    tooltip: 'admin.change_role'.tr(),
+                                    onPressed: () => _changeRole(user),
+                                    icon: const Icon(
+                                        Icons.manage_accounts_outlined)),
+                            onTap: isSelf ? null : () => _changeRole(user),
+                          )));
                     },
                   ))),
     ]);

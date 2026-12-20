@@ -52,22 +52,24 @@ flutter_launcher_icons:
   web:
     generate: true
     image_path: assets/branding/agrisense_brand.png
-    background_color: '#F5F2E9'
+    background_color: '#164B36'
     theme_color: '#1E6548'
 
 flutter_native_splash:
-  color: '#F5F2E9'
+  background_image: assets/backgrounds/leafsight_fields.jpg
   image: assets/branding/agrisense_brand.png
   android_12:
-    color: '#F5F2E9'
+    color: '#164B36'
     image: assets/branding/agrisense_brand.png
     icon_background_color: '#1E6548'
   web: true
-  web_image_mode: contain
+  background_image_web: assets/backgrounds/leafsight_fields.jpg
+  web_image_mode: cover
 
 flutter:
   uses-material-design: true
   assets:
     - assets/translations/
     - assets/branding/agrisense_brand.png
+    - assets/backgrounds/leafsight_fields.jpg
     - assets/config/supabase.json

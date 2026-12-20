@@ -20,7 +20,7 @@ class DiagnosisHistoryScreen extends ConsumerWidget {
               style: const TextStyle(fontWeight: FontWeight.w800)),
           actions: [
             AppBarLocaleActions(
-                speechText: 'crop_doctor.history_title'.tr())
+                speechText: 'read_aloud.diagnosis_history'.tr())
           ]),
       body: SafeArea(
         child: Center(

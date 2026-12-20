@@ -155,6 +155,12 @@ class _AdminKnowledgeScreenState extends ConsumerState<AdminKnowledgeScreen> {
             initialValue: _crop,
             decoration: InputDecoration(
                 labelText: 'admin.filter_crop'.tr(),
+                labelStyle: const TextStyle(
+                    color: AppTheme.ink, fontWeight: FontWeight.w700),
+                floatingLabelStyle: const TextStyle(
+                    color: AppTheme.forest, fontWeight: FontWeight.w800),
+                filled: true,
+                fillColor: Colors.white,
                 border: const OutlineInputBorder()),
             items: [
               DropdownMenuItem(
@@ -205,61 +211,87 @@ class _AdminKnowledgeScreenState extends ConsumerState<AdminKnowledgeScreen> {
                     itemCount: _filtered.length,
                     itemBuilder: (context, index) {
                       final disease = _filtered[index];
-                      return Card(
-                          child: ListTile(
-                        leading: const CircleAvatar(
-                            backgroundColor: Color(0xFFE4F1E8),
-                            child: Icon(Icons.eco_outlined,
-                                color: AppTheme.forest)),
-                        title: Text('${disease.nameEn} / ${disease.nameUr}',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Wrap(
-                                spacing: 6,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Text(
-                                      '${'crops.${disease.cropType}'.tr()} · ${disease.sourceReference}'),
-                                  if (disease.sample)
-                                    Chip(
-                                      label: Text('common.sample_data'.tr()),
-                                      visualDensity: VisualDensity.compact,
-                                      materialTapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                  if (disease.verified)
-                                    Chip(
-                                      label:
-                                          Text('admin.kb_verified_chip'.tr()),
-                                      visualDensity: VisualDensity.compact,
-                                      materialTapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                ]),
-                            Text(disease.symptoms,
-                                maxLines: 2, overflow: TextOverflow.ellipsis),
-                          ],
-                        ),
-                        isThreeLine: true,
-                        trailing: PopupMenuButton<String>(
-                            onSelected: (value) => value == 'edit'
-                                ? _edit(disease)
-                                : _delete(disease),
-                            itemBuilder: (_) => [
-                                  PopupMenuItem(
-                                      value: 'edit',
-                                      child: Text('admin.edit'.tr())),
-                                  PopupMenuItem(
-                                      value: 'delete',
-                                      child: Text('admin.delete'.tr())),
-                                ]),
-                        onTap: () => _edit(disease),
-                      ));
+                      return Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Card(
+                              child: ListTile(
+                            leading: const CircleAvatar(
+                                backgroundColor: Color(0xFFE4F1E8),
+                                child: Icon(Icons.eco_outlined,
+                                    color: AppTheme.forest)),
+                            title: Text('${disease.nameEn} / ${disease.nameUr}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700)),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(
+                                    spacing: 6,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      Text(
+                                          '${'crops.${disease.cropType}'.tr()} · ${disease.sourceReference}'),
+                                      if (disease.sample)
+                                        Chip(
+                                          label:
+                                              Text('common.sample_data'.tr()),
+                                          visualDensity: VisualDensity.compact,
+                                          materialTapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                        ),
+                                      if (disease.verified &&
+                                          disease.agronomistReviewStatus !=
+                                              'approved')
+                                        Chip(
+                                          label: const Text(
+                                              'Prior verification · expert review history not recorded'),
+                                          visualDensity: VisualDensity.compact,
+                                          materialTapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                        ),
+                                      if (disease.agronomistReviewStatus ==
+                                          'approved')
+                                        Chip(
+                                          label:
+                                              const Text('Agronomist approved'),
+                                          visualDensity: VisualDensity.compact,
+                                          materialTapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                        ),
+                                      if (disease.sourceVerified &&
+                                          disease.agronomistReviewStatus ==
+                                              'pending')
+                                        Chip(
+                                          label: const Text(
+                                              'Source checked · review pending'),
+                                          visualDensity: VisualDensity.compact,
+                                          materialTapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                        ),
+                                    ]),
+                                Text(disease.symptoms,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis),
+                              ],
+                            ),
+                            isThreeLine: true,
+                            trailing: PopupMenuButton<String>(
+                                onSelected: (value) => value == 'edit'
+                                    ? _edit(disease)
+                                    : _delete(disease),
+                                itemBuilder: (_) => [
+                                      PopupMenuItem(
+                                          value: 'edit',
+                                          child: Text('admin.edit'.tr())),
+                                      PopupMenuItem(
+                                          value: 'delete',
+                                          child: Text('admin.delete'.tr())),
+                                    ]),
+                            onTap: () => _edit(disease),
+                          )));
                     },
                   ))),
     ]);
@@ -268,7 +300,6 @@ class _AdminKnowledgeScreenState extends ConsumerState<AdminKnowledgeScreen> {
   Future<Map<String, dynamic>?> _diseaseDialog(AdminDisease? initial) async {
     final formKey = GlobalKey<FormState>();
     var crop = initial?.cropType ?? 'wheat';
-    var verified = initial?.verified ?? false;
     final fields = <String, TextEditingController>{
       'name_en': TextEditingController(text: initial?.nameEn ?? ''),
       'name_ur': TextEditingController(text: initial?.nameUr ?? ''),
@@ -316,18 +347,6 @@ class _AdminKnowledgeScreenState extends ConsumerState<AdminKnowledgeScreen> {
                                       ],
                                       onChanged: (value) => setDialogState(
                                           () => crop = value ?? crop)),
-                                  CheckboxListTile(
-                                    contentPadding: EdgeInsets.zero,
-                                    value: verified,
-                                    enabled: !(initial?.sample ?? false),
-                                    onChanged: (value) => setDialogState(
-                                        () => verified = value ?? false),
-                                    title: Text('admin.kb_verified'.tr()),
-                                    subtitle:
-                                        Text('admin.kb_verified_help'.tr()),
-                                    controlAffinity:
-                                        ListTileControlAffinity.leading,
-                                  ),
                                   for (final entry in fields.entries)
                                     Padding(
                                         padding: const EdgeInsets.only(top: 8),
@@ -350,8 +369,12 @@ class _AdminKnowledgeScreenState extends ConsumerState<AdminKnowledgeScreen> {
                                                   'admin.kb_${entry.key}'.tr(),
                                               border:
                                                   const OutlineInputBorder()),
-                                          validator: (value) => value == null ||
-                                                  value.trim().isEmpty
+                                          validator: (value) => (entry.key ==
+                                                          'name_en' ||
+                                                      entry.key ==
+                                                          'source_reference') &&
+                                                  (value == null ||
+                                                      value.trim().isEmpty)
                                               ? 'market.required'.tr()
                                               : null,
                                         )),
@@ -375,7 +398,7 @@ class _AdminKnowledgeScreenState extends ConsumerState<AdminKnowledgeScreen> {
                         try {
                           final source =
                               fields['source_reference']!.text.trim();
-                          if (verified && !source.startsWith('https://')) {
+                          if (!source.startsWith('https://')) {
                             setDialogState(() => jsonError =
                                 'admin.kb_verified_source_required'.tr());
                             return;
@@ -403,7 +426,6 @@ class _AdminKnowledgeScreenState extends ConsumerState<AdminKnowledgeScreen> {
                             'favorable_weather': weather,
                             'severity_guide': severity,
                             'is_sample_data': initial?.sample ?? false,
-                            'is_verified': verified,
                           });
                         } catch (_) {
                           setDialogState(

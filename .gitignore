@@ -37,6 +37,7 @@ migrate_working_dir/
 /firestore-debug.log
 /ui-debug.log
 /supabase/.env*
+!/supabase/.env.example.json
 /supabase/functions/.env*
 
 # Symbolication related

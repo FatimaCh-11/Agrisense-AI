@@ -1,0 +1,15 @@
+crop,disease,pathogen,source_name,source_verified,agronomist_review_status,missing_information,source_url
+wheat,Loose smut,Ustilago tritici,PPRI Faisalabad,true,pending,"symptoms; disease conditions; prevention; management",https://agripunjab.gov.pk/ppri-achievements
+wheat,Karnal bunt,Tilletia indica,PPRI Faisalabad,true,pending,"symptoms; disease conditions; prevention; management",https://agripunjab.gov.pk/ppri-achievements
+wheat,Yellow rust,Puccinia striiformis f. sp. tritici,Punjab Agriculture Department Ziraat Nama,true,pending,"prevention; management",https://www.agripunjab.gov.pk/system/files/ZN%2015th%20January%202026.pdf
+wheat,Brown rust,Puccinia recondita f. sp. tritici,Punjab Agriculture Department Ziraat Nama,true,pending,"prevention; management",https://www.agripunjab.gov.pk/system/files/ZN%2015th%20January%202026.pdf
+sugarcane,Red rot,Colletotrichum falcatum,PPRI Faisalabad,true,pending,"symptoms; disease conditions; prevention; management",https://agripunjab.gov.pk/ppri-achievements
+sugarcane,Whip smut,Sporisorium scitamineum,PPRI Faisalabad,true,pending,"symptoms; disease conditions; prevention; management",https://agripunjab.gov.pk/ppri-achievements
+maize,Stalk rot,Fusarium graminearum,PPRI Faisalabad,true,pending,"symptoms; disease conditions; prevention; management; organism attribution requires review due to multi-agent source discrepancy",https://agripunjab.gov.pk/ppri-achievements
+rice,Blast,Pyricularia oryzae,PPRI Faisalabad,true,pending,"symptoms; disease conditions; prevention; management",https://agripunjab.gov.pk/ppri-achievements
+rice,Sheath blight,Rhizoctonia solani,PPRI Faisalabad,true,pending,"symptoms; disease conditions; prevention; management",https://agripunjab.gov.pk/ppri-achievements
+rice,Brown leaf spot,Bipolaris oryzae,PPRI Faisalabad,true,pending,"symptoms; disease conditions; prevention; management",https://agripunjab.gov.pk/ppri-achievements
+rice,Stem rot,Sclerotium oryzae,PPRI Faisalabad,true,pending,"symptoms; disease conditions; prevention; management",https://agripunjab.gov.pk/ppri-achievements
+rice,Bacterial blight,Xanthomonas oryzae pv oryzae,PPRI Faisalabad,true,pending,"symptoms; disease conditions; prevention; management",https://agripunjab.gov.pk/ppri-achievements
+cotton,Bacterial blight,Xanthomonas axonopodis pv malvacearum,PPRI Faisalabad,true,pending,"symptoms; disease conditions; prevention; management; taxonomic naming discrepancy",https://agripunjab.gov.pk/ppri-achievements
+potato,Late blight,Phytophthora infestans,Punjab Agriculture Department Potato Production Plan 2026-27,true,pending,"disease conditions; spreading nature; prevention; management",https://agripunjab.gov.pk/system/files/Production%20Plan%20Potato%202026-27.pdf

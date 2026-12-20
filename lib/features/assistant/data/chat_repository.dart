@@ -58,7 +58,21 @@ class ChatRepository {
       required void Function(String) onDelta,
       required void Function(bool) onSource,
       required void Function(String) onError}) async {
-    final token = client.auth.currentSession?.accessToken;
+    var session = client.auth.currentSession;
+    if (session == null) {
+      throw const ChatServiceException('Your session expired. Sign in again.');
+    }
+    final expiresAt = session.expiresAt;
+    if (expiresAt != null &&
+        expiresAt <= DateTime.now().millisecondsSinceEpoch ~/ 1000 + 60) {
+      try {
+        session = (await client.auth.refreshSession()).session;
+      } on AuthException {
+        throw const ChatServiceException(
+            'Your session expired. Sign in again.');
+      }
+    }
+    final token = session?.accessToken;
     if (token == null) throw Exception('Your session expired. Sign in again.');
     final base = AppConfig.supabaseUrl.replaceFirst(RegExp(r'/+$'), '');
     final request = http.Request(

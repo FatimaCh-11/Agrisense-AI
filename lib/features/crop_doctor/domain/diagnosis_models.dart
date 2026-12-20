@@ -30,6 +30,10 @@ class DiseasePrediction {
     required this.visibleEvidence,
     this.pathogenScientificName = '',
     this.sourceReference = '',
+    this.sourceName = '',
+    this.spreadingNature = '',
+    this.sourceVerified = false,
+    this.agronomistReviewStatus = 'pending',
   });
   final String diseaseId;
   final String name;
@@ -37,6 +41,10 @@ class DiseasePrediction {
   final List<String> visibleEvidence;
   final String pathogenScientificName;
   final String sourceReference;
+  final String sourceName;
+  final String spreadingNature;
+  final bool sourceVerified;
+  final String agronomistReviewStatus;
 
   factory DiseasePrediction.fromJson(Map<String, Object?> json) =>
       DiseasePrediction(
@@ -46,6 +54,11 @@ class DiseasePrediction {
         pathogenScientificName:
             json['pathogen_scientific_name'] as String? ?? '',
         sourceReference: json['source_reference'] as String? ?? '',
+        sourceName: json['source_name'] as String? ?? '',
+        spreadingNature: json['spreading_nature'] as String? ?? '',
+        sourceVerified: json['source_verified'] as bool? ?? false,
+        agronomistReviewStatus:
+            json['agronomist_review_status'] as String? ?? 'pending',
         visibleEvidence: (json['visible_evidence'] as List? ?? const [])
             .whereType<String>()
             .toList(),

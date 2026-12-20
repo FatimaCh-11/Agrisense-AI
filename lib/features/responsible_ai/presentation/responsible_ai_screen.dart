@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/app_bar_locale_actions.dart';
@@ -57,10 +58,7 @@ class ResponsibleAiScreen extends StatelessWidget {
       appBar: ScreenAppBar(
         title: Text(urdu ? 'ذمہ دارانہ مصنوعی ذہانت' : 'Responsible AI'),
         actions: [
-          AppBarLocaleActions(
-              speechText: urdu
-                  ? 'ذمہ دارانہ مصنوعی ذہانت۔ فیصلے میں مدد، ماہر کا متبادل نہیں۔'
-                  : 'Responsible AI. Decision support, not a replacement for an expert.'),
+          AppBarLocaleActions(speechText: 'read_aloud.responsible_ai'.tr()),
         ],
       ),
       body: ListView(

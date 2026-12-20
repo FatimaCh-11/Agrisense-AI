@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'router/app_router.dart';
 import 'theme/app_theme.dart';
 import 'offline/connectivity_banner.dart';
+import 'widgets/leafsight_app_backdrop.dart';
 
 class AgriSenseApp extends ConsumerWidget {
   const AgriSenseApp({super.key});
@@ -19,7 +20,18 @@ class AgriSenseApp extends ConsumerWidget {
         supportedLocales: context.supportedLocales,
         localizationsDelegates: context.localizationDelegates,
         routerConfig: ref.watch(routerProvider),
-        builder: (context, child) =>
-            ConnectivityBanner(child: child ?? const SizedBox.shrink()),
+        builder: (context, child) {
+          final media = MediaQuery.of(context);
+          final systemScale = media.textScaler.scale(1.0);
+          return MediaQuery(
+            data: media.copyWith(
+              textScaler: TextScaler.linear(systemScale * 1.12),
+            ),
+            child: LeafSightAppBackdrop(
+              child:
+                  ConnectivityBanner(child: child ?? const SizedBox.shrink()),
+            ),
+          );
+        },
       );
 }

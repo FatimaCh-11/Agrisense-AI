@@ -32,7 +32,7 @@ class _LeafSightSplashScreenState extends State<LeafSightSplashScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: AppTheme.mist,
+        backgroundColor: Colors.transparent,
         body: Stack(
           clipBehavior: Clip.hardEdge,
           children: [

@@ -17,6 +17,7 @@ import '../../features/market/presentation/market_screen.dart';
 import '../../features/assistant/presentation/kisan_assistant_screen.dart';
 import '../../features/expert/presentation/expert_queue_screen.dart';
 import '../../features/expert/presentation/expert_review_detail_screen.dart';
+import '../../features/expert/presentation/expert_disease_kb_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/admin/presentation/admin_dashboard_screen.dart';
 import '../../features/responsible_ai/presentation/responsible_ai_screen.dart';
@@ -53,7 +54,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           user.role != UserRole.farmer) {
         return roleHome;
       }
-      if ((path == '/expert/reviews' || path.startsWith('/expert-review/')) &&
+      if ((path == '/expert/reviews' ||
+              path == '/expert/disease-kb' ||
+              path.startsWith('/expert-review/')) &&
           user.role != UserRole.expert) {
         return roleHome;
       }
@@ -87,7 +90,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
           path: '/weather-water',
           builder: (context, state) => const WeatherWaterScreen()),
-      GoRoute(path: '/my-farm', builder: (context, state) => const MyFarmScreen()),
+      GoRoute(
+          path: '/my-farm', builder: (context, state) => const MyFarmScreen()),
       GoRoute(
           path: '/market', builder: (context, state) => const MarketScreen()),
       GoRoute(
@@ -96,6 +100,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
           path: '/expert/reviews',
           builder: (context, state) => const ExpertQueueScreen()),
+      GoRoute(
+          path: '/expert/disease-kb',
+          builder: (context, state) => const ExpertDiseaseKbScreen()),
       GoRoute(
           path: '/expert-review/:id',
           builder: (context, state) => ExpertReviewDetailScreen(

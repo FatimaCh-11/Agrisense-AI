@@ -1,11 +1,12 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_tts/flutter_tts.dart';
 import 'package:go_router/go_router.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/tts/read_aloud_view_model.dart';
+import '../../../core/tts/tts_service.dart';
 import '../../../core/widgets/app_bar_locale_actions.dart';
 import '../data/chat_repository.dart';
 import '../domain/chat_models.dart';
@@ -21,7 +22,8 @@ class _KisanAssistantScreenState extends ConsumerState<KisanAssistantScreen> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   final _speech = stt.SpeechToText();
-  final _tts = FlutterTts();
+  late final ReadAloudViewModel _readAloud;
+  static const _replyOwnerId = 'kisan_assistant:reply';
   List<ChatSession> _sessions = [];
   ChatSession? _session;
   List<ChatMessage> _messages = [];
@@ -35,6 +37,7 @@ class _KisanAssistantScreenState extends ConsumerState<KisanAssistantScreen> {
   @override
   void initState() {
     super.initState();
+    _readAloud = ref.read(readAloudViewModelProvider.notifier);
     _boot();
   }
 
@@ -81,7 +84,7 @@ class _KisanAssistantScreenState extends ConsumerState<KisanAssistantScreen> {
     _input.dispose();
     _scroll.dispose();
     _speech.cancel();
-    _tts.stop();
+    _readAloud.stop(ifOwnerId: _replyOwnerId, deferState: true);
     super.dispose();
   }
 
@@ -172,14 +175,16 @@ class _KisanAssistantScreenState extends ConsumerState<KisanAssistantScreen> {
         });
   }
 
-  Future<void> _readAloud(String text) async {
-    final language = context.locale.languageCode == 'ur' ? 'ur-PK' : 'en-US';
-    try {
-      await _tts.stop();
-      await _tts.setLanguage(language);
-      await _tts.setSpeechRate(.46);
-      await _tts.speak(text);
-    } catch (_) {
+  Future<void> _readAloudReply(String text) async {
+    final result = await _readAloud.speak(
+      ownerId: _replyOwnerId,
+      text: text,
+      languageCode: context.locale.languageCode,
+    );
+    if (!mounted) return;
+    if (result == TtsStartResult.urduVoiceUnavailable) {
+      _snack('common.urdu_voice_unavailable'.tr());
+    } else if (result == TtsStartResult.unavailable) {
       _snack('assistant.read_aloud_error'.tr());
     }
   }
@@ -312,7 +317,7 @@ class _KisanAssistantScreenState extends ConsumerState<KisanAssistantScreen> {
       appBar: ScreenAppBar(
         title: Text('assistant.title'.tr()),
         actions: [
-          AppBarLocaleActions(speechText: 'assistant.title'.tr()),
+          AppBarLocaleActions(speechText: 'read_aloud.assistant'.tr()),
           IconButton(
               tooltip: 'assistant.history'.tr(),
               onPressed: _sending ? null : _openHistory,
@@ -367,11 +372,10 @@ class _KisanAssistantScreenState extends ConsumerState<KisanAssistantScreen> {
                                       }
                                       return _MessageBubble(
                                           message: _messages[index],
-                                          onRead: _readAloud);
+                                          onRead: _readAloudReply);
                                     },
                                   ),
                           ),
-                          if (_messages.isEmpty) _quickReplies(),
                           if (_retryMessage != null && !_sending)
                             TextButton.icon(
                               onPressed: () => _send(_retryMessage),
@@ -387,46 +391,143 @@ class _KisanAssistantScreenState extends ConsumerState<KisanAssistantScreen> {
     );
   }
 
-  Widget _welcome() => Center(
-      child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                    color: const Color(0xFFE4F1E8),
-                    borderRadius: BorderRadius.circular(24)),
-                child: const Icon(Icons.forum_rounded,
-                    size: 38, color: AppTheme.forest)),
-            const SizedBox(height: 16),
-            Text('assistant.welcome'.tr(),
-                textAlign: TextAlign.center,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 8),
-            Text('assistant.grounding_note'.tr(),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall)
-          ])));
+  Widget _welcome() => ListView(
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .94),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.forum_rounded,
+                      size: 25, color: AppTheme.forest),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'assistant.how_can_i_help'.tr(),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    height: 1.2,
+                    fontWeight: FontWeight.w800,
+                    shadows: AppTheme.wallpaperTextHalo,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'assistant.choose_topic'.tr(),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    shadows: AppTheme.wallpaperTextHalo,
+                  ),
+                ),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 16),
+          _starterCard(
+            icon: Icons.spa_rounded,
+            tint: const Color(0xFFE7F2E6),
+            title: 'assistant.crop_advice'.tr(),
+            subtitle: 'assistant.crop_advice_hint'.tr(),
+            prompt: 'assistant.prompt_crop_advice'.tr(),
+          ),
+          _starterCard(
+            icon: Icons.cloud_outlined,
+            tint: const Color(0xFFE6F0F8),
+            title: 'assistant.weather_update'.tr(),
+            subtitle: 'assistant.weather_update_hint'.tr(),
+            prompt: 'assistant.prompt_weather_update'.tr(),
+          ),
+          _starterCard(
+            icon: Icons.trending_up_rounded,
+            tint: const Color(0xFFFFF1D9),
+            title: 'assistant.market_prices'.tr(),
+            subtitle: 'assistant.market_prices_hint'.tr(),
+            prompt: 'assistant.prompt_market_prices'.tr(),
+          ),
+          _starterCard(
+            icon: Icons.lightbulb_outline_rounded,
+            tint: const Color(0xFFECE8F5),
+            title: 'assistant.farming_tips'.tr(),
+            subtitle: 'assistant.farming_tips_hint'.tr(),
+            prompt: 'assistant.prompt_farming_tips'.tr(),
+          ),
+        ],
+      );
 
-  Widget _quickReplies() => Padding(
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-      child: Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          alignment: WrapAlignment.center,
-          children: [
-            for (final key in ['spray_today', 'water_wheat', 'cotton_price'])
-              ActionChip(
-                  avatar: const Icon(Icons.bolt, size: 16),
-                  label: Text('assistant.quick_$key'.tr()),
-                  onPressed: _sending
-                      ? null
-                      : () => _send('assistant.quick_$key'.tr()))
-          ]));
+  Widget _starterCard({
+    required IconData icon,
+    required Color tint,
+    required String title,
+    required String subtitle,
+    required String prompt,
+  }) =>
+      Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Card(
+            margin: const EdgeInsets.only(bottom: 7),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(19)),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(19),
+              onTap: _sending ? null : () => _send(prompt),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                child: Row(children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                        color: tint, borderRadius: BorderRadius.circular(14)),
+                    child: Icon(icon, color: AppTheme.forest, size: 21),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title,
+                              style: const TextStyle(
+                                  color: AppTheme.ink,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 2),
+                          Text(subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(color: const Color(0xFF53635A))),
+                        ]),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 27,
+                    height: 27,
+                    decoration: const BoxDecoration(
+                        color: AppTheme.darkForest, shape: BoxShape.circle),
+                    child: const Icon(Icons.arrow_forward_rounded,
+                        size: 15, color: Colors.white),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
 
   Widget _composer() => Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
